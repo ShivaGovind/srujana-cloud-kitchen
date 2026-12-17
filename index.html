@@ -41,6 +41,12 @@
   .btn:disabled { background:#bbb; color:#fff; cursor:not-allowed; }
   .small { font-size:12px; color:#556; margin-top:6px; }
   .err { color:var(--red); font-size:14px; margin-top:8px; min-height:18px; }
+  .results { margin-top:4px; }
+  .res { padding:9px 10px; border:1px solid #dde4ee; border-top:none; background:#fff; font-size:14px; cursor:pointer; }
+  .res:first-child { border-top:1px solid #dde4ee; border-radius:8px 8px 0 0; }
+  .res:last-child { border-radius:0 0 8px 8px; }
+  .res:hover { background:var(--cream); }
+  .btn-loc { background:var(--navy); color:#fff; font-size:14px; padding:10px; margin-top:10px; }
   .chk { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:14px; font-weight:600; }
   .chk input { width:auto; margin:0; }
   footer { text-align:center; font-size:13px; color:#556; margin-top:24px; }
@@ -89,21 +95,28 @@
     <input id="name" autocomplete="name">
     <label for="phone">Phone</label>
     <input id="phone" type="tel" inputmode="numeric" autocomplete="tel">
-    <label for="address">Delivery address</label>
-    <input id="address" autocomplete="street-address">
+    <label for="addrSearch">Search your area or landmark</label>
+    <input id="addrSearch" placeholder="Type area, street or landmark" autocomplete="off">
+    <div id="addrResults" class="results"></div>
+    <button type="button" class="btn btn-loc" id="locBtn">Use my current location</button>
+    <p class="small" id="locStatus"></p>
+    <label for="address">Full address (house / flat no., street, area)</label>
+    <input id="address" placeholder="e.g. Flat 2-14, Durganagar" autocomplete="street-address">
+    <label for="landmark">Landmark (optional)</label>
+    <input id="landmark" placeholder="e.g. near temple, opposite school">
     <label for="slot">Slot</label>
     <select id="slot"></select>
   </div>
 
   <div class="box">
     <h2 style="margin:-14px -14px 12px; border-radius:10px 10px 0 0;">Payment</h2>
-    <p class="small">Pay the total by UPI, then optionally enter the 12-digit UTR (transaction reference) from your UPI app. Orders are confirmed after payment.</p>
+    <p class="small">Pay the total by UPI first. Then enter the UTR (transaction reference) from your UPI app, at least the last 6 digits. The order can only be sent after a valid UTR is entered. If payment fails, you can't send the order.</p>
     <img src="qr.jpg" alt="PhonePe QR code - scan to pay" class="qr">
     <p class="small" style="text-align:center">Scan with PhonePe, GPay, Paytm, or any UPI app</p>
     <a id="payBtn" class="btn btn-pay" href="#" onclick="markPaid()">Pay by UPI</a>
     <p class="small">UPI ID: <strong id="upiText"></strong></p>
-    <label for="utr">UTR / transaction reference (optional, 12 digits)</label>
-    <input id="utr" inputmode="numeric" maxlength="12">
+    <label for="utr">UTR / transaction reference (required, at least last 6 digits)</label>
+    <input id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 123456789012">
     <button id="sendBtn" class="btn btn-wa" disabled>Send order on WhatsApp</button>
     <div class="err" id="err"></div>
   </div>
@@ -166,6 +179,10 @@ function cartTotal() {
 function hasPreOrder() {
   return cartItems().some(i => i.pre);
 }
+function qtyLabel(i) {
+  return i.unit === '1 kg' ? `${i.qty} kg` : `${i.qty} × ${i.unit}`;
+}
+
 function tomorrowLabel() {
   return new Date(Date.now() + 86400000).toLocaleDateString('en-IN', { timeZone: CONFIG.timeZone, day: 'numeric', month: 'short' });
 }
@@ -204,7 +221,7 @@ function renderMenu() {
         <div class="price">₹${i.price}</div>
         <div class="qty">
           <button onclick="change('${i.id}', -1)" aria-label="Remove one">−</button>
-          <span>${cart[i.id] || 0}</span>
+          <span>${cart[i.id] || 0}${i.unit === '1 kg' ? ' kg' : ''}</span>
           <button onclick="change('${i.id}', 1)" aria-label="Add one">+</button>
         </div>
       </div>`).join('')}
@@ -227,7 +244,7 @@ function markPaid() {
 }
 
 function buildEnquiry() {
-  const lines = cartItems().map(i => `- ${i.qty} × ${i.name}`);
+  const lines = cartItems().map(i => `- ${qtyLabel(i)} ${i.name}`);
   return [
     "Enquiry - Srujana's Cloud Kitchen",
     'Please confirm the final cost (meat added at the day\'s rate) for:',
@@ -242,7 +259,7 @@ function refresh() {
   const items = cartItems();
   const total = cartTotal();
   document.getElementById('summary').innerHTML = items.length
-    ? items.map(i => `${i.qty} × ${i.name} = ₹${i.price * i.qty}`).join('<br>')
+    ? items.map(i => `${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`).join('<br>')
     : 'Your cart is empty.';
   document.getElementById('total').textContent = `Total: ₹${total}`;
 
@@ -273,7 +290,7 @@ function validate() {
   if (!name) return 'Enter your name.';
   if (!/^\d{10}$/.test(phone)) return 'Enter a valid 10-digit phone number.';
   if (!address) return 'Enter your delivery address.';
-  if (utr && !/^\d{12}$/.test(utr)) return 'UTR must be 12 digits, or leave it empty.';
+  if (!/^\d{6,12}$/.test(utr)) return 'Enter the UTR from your UPI payment (at least the last 6 digits) to send the order.';
   return '';
 }
 
@@ -289,21 +306,23 @@ function buildMessage() {
   const address = document.getElementById('address').value.trim();
   const slot = document.getElementById('slot').selectedOptions[0].textContent;
   const utr = document.getElementById('utr').value.trim();
-  const lines = cartItems().map(i => `- ${i.qty} × ${i.name} = ₹${i.price * i.qty}`);
+  const lines = cartItems().map(i => `- ${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`);
   return [
     "New order - Srujana's Cloud Kitchen",
     `Name: ${name}`,
     `Phone: ${phone}`,
     `Address: ${address}`,
+    `Landmark: ${document.getElementById('landmark').value.trim() || '-'}`,
+    `Map: ${geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : 'not pinned'}`,
     `Slot: ${slot}`,
     '',
     'Items:',
     ...lines,
     '',
-    `Total paid (UPI): ₹${cartTotal()}`,
-    `UTR: ${utr || 'not entered (please confirm payment)'}`,
-    '',
-    'Note: non-veg amounts are cooking charges only; meat cost added on the day\'s rate.'
+    `Amount to verify (UPI): ₹${cartTotal()}`,
+    `UTR: ${utr}`,
+    'Customer says payment is done. Please verify in your bank app before cooking.',
+    ...(nonVegInCart() ? ['', 'Note: non-veg amounts are cooking charges only; meat cost added on the day\'s rate.'] : [])
   ].join('\n');
 }
 
@@ -321,6 +340,67 @@ document.getElementById('sendBtn').addEventListener('click', () => {
     updateSend();
   })
 );
+
+// ===== delivery location (free OpenStreetMap search, no API key) =====
+let geo = null;          // { lat, lng } once chosen
+let searchTimer = null;
+let lastResults = [];
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function searchPlaces(q) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=in&q=${encodeURIComponent(q)}`;
+  try {
+    const r = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+    lastResults = await r.json();
+  } catch (e) {
+    lastResults = [];
+  }
+  document.getElementById('addrResults').innerHTML = lastResults.map((d, i) =>
+    `<div class="res" data-i="${i}">${escapeHtml(d.display_name)}</div>`).join('');
+}
+
+document.getElementById('addrSearch').addEventListener('input', e => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  if (q.length < 3) { document.getElementById('addrResults').innerHTML = ''; return; }
+  searchTimer = setTimeout(() => searchPlaces(q), 500);
+});
+
+document.getElementById('addrResults').addEventListener('click', e => {
+  const el = e.target.closest('.res');
+  if (!el) return;
+  const d = lastResults[Number(el.dataset.i)];
+  geo = { lat: Number(d.lat), lng: Number(d.lon) };
+  document.getElementById('address').value = d.display_name;
+  document.getElementById('addrSearch').value = '';
+  document.getElementById('addrResults').innerHTML = '';
+  document.getElementById('locStatus').textContent = 'Location pinned. Please add house/flat number.';
+  updateSend();
+});
+
+document.getElementById('locBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    document.getElementById('locStatus').textContent = 'Location not supported on this device. Please type the address.';
+    return;
+  }
+  document.getElementById('locStatus').textContent = 'Getting your location...';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    geo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    document.getElementById('locStatus').textContent = 'Location pinned. Please add house/flat number.';
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${geo.lat}&lon=${geo.lng}`, { headers: { 'Accept-Language': 'en' } });
+      const d = await r.json();
+      const addr = document.getElementById('address');
+      if (!addr.value.trim() && d.display_name) addr.value = d.display_name;
+    } catch (e) { /* user can type the address */ }
+    updateSend();
+  }, () => {
+    document.getElementById('locStatus').textContent = 'Could not get location. Allow location access, or type the address.';
+  }, { enableHighAccuracy: true, timeout: 10000 });
+});
 
 document.getElementById('enquired').addEventListener('change', updateSend);
 
