@@ -150,7 +150,7 @@ const CONFIG = {
   morningCutoffMin: 10 * 60,        // 10:00 AM
   eveningCutoffMin: 17 * 60 + 30,   // 5:30 PM
   snacksDeliveryTime: '11:30 AM',
-  snacksDaysAhead: 2,
+  snacksDaysAhead: 3,
   timeZone: 'Asia/Kolkata',
   sheetUrl: 'https://script.google.com/macros/s/AKfycbzdmOHb3s-yyvZ92Osllphk1qAkOJAsJw3o_IcgQ_CEY7G5AoweSzFSEkEvLu_ptnSA/exec'
 };
@@ -160,24 +160,25 @@ const CONFIG = {
 // snack:  ordered alone, delivered 2 days later at 11:30 AM
 const MENU = [
   { section: 'Meal Combo', nonVeg: false, items: [
-    { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: 'portion', price: 269 }
+    { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: 'Person', price: 270 }
   ]},
   { section: 'Non-Veg Curries', nonVeg: true, items: [
+    { id: 'egg',     name: 'Egg Curry (6 eggs)', unit: '6 eggs', price: 150 },
     { id: 'chicken', name: 'Chicken Curry / Fry', unit: '1 kg', price: 180 },
     { id: 'mutton',  name: 'Mutton Curry', unit: '1 kg', price: 250 },
     { id: 'fish',    name: 'Fish Curry / Fry', unit: '1 kg', price: 250, pre: true },
     { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true },
+    { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true },
     { id: 'boti',    name: 'Boti Curry', unit: '1 kg', price: 300, pre: true },
-    { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true },
-    { id: 'egg',     name: 'Egg Curry (6 eggs)', unit: '6 eggs', price: 150 }
+    { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true }
   ]},
   { section: 'Bagara Rice', nonVeg: false, items: [
     { id: 'basmati', name: 'Basmati Bagara Rice', unit: '1 kg', price: 250 },
     { id: 'hmt',     name: 'HMT Bagara Rice', unit: '1 kg', price: 220 }
   ]},
   { section: 'Traditional Snacks', nonVeg: false, snack: true, items: [
-    { id: 'appalu',     name: 'Appalu', unit: '1 kg', price: 500, snack: true },
-    { id: 'janthikalu', name: 'Janthikalu (Murukulu)', unit: '1 kg', price: 500, snack: true }
+    { id: 'appalu',     name: 'Telangana Appalu', unit: '1 kg', price: 500, snack: true },
+    { id: 'janthikalu', name: 'Telangana Janthikalu (Murukulu)', unit: '1 kg', price: 500, snack: true }
   ]}
 ];
 const ITEMS = MENU.flatMap(s => s.items);
