@@ -201,7 +201,7 @@
     <span class="cart-badge" id="cartBadge">0</span>
   </button>
   <span class="cart-total" id="cartTotalText">₹0</span>
-  <a href="#orderBox">Checkout ↑</a>
+  <a href="#orderBox" id="checkoutLink">Checkout ↑</a>
 </div>
 
 <div id="cartSheet" class="overlay" hidden>
@@ -652,9 +652,18 @@ document.getElementById('cartClose').addEventListener('click', closeCart);
 document.getElementById('cartSheet').addEventListener('click', e => {
   if (e.target.id === 'cartSheet') closeCart();
 });
+function goCheckout() {
+  // empty cart: take the customer to the menu (Meal Combo first); otherwise to the order section
+  const target = cartItems().length ? 'orderBox' : 'menu';
+  document.getElementById(target).scrollIntoView({ behavior: 'smooth' });
+}
+document.getElementById('checkoutLink').addEventListener('click', e => {
+  e.preventDefault();
+  goCheckout();
+});
 document.getElementById('cartCheckout').addEventListener('click', () => {
   closeCart();
-  document.getElementById('orderBox').scrollIntoView({ behavior: 'smooth' });
+  goCheckout();
 });
 
 // ===== wiring =====
