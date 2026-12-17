@@ -138,7 +138,8 @@
 
     <div id="nvAlert" class="notice" hidden>
       <strong>Original cost will be added (meat extra)</strong>
-      <p class="small" style="color:#5a4a00">These items are cooking charge only. Meat is added at the day's rate for:</p>
+      <p class="small" style="color:#5a4a00">Cooking charge is shown above. Meat cost is added to your total:</p>
+      <p class="small" id="rateInfo" style="color:#5a4a00;font-weight:700"></p>
       <ul id="nvList"></ul>
       <a id="enqBtn" class="btn btn-wa" href="#" target="_blank">Enquire on WhatsApp first</a>
       <label class="chk"><input type="checkbox" id="enquired"> I have confirmed the final cost with SCK</label>
@@ -243,12 +244,12 @@ const MENU = [
   ]},
   { section: 'Non-Veg Curries', nonVeg: true, items: [
     { id: 'egg',     name: 'Egg Curry (6 eggs)', unit: '6 eggs', price: 150 },
-    { id: 'chicken', name: 'Chicken Curry / Fry', base: 'Chicken', variants: true, unit: '1 kg', price: 180 },
-    { id: 'mutton',  name: 'Mutton Curry', unit: '1 kg', price: 250 },
-    { id: 'fish',    name: 'Fish Curry / Fry', base: 'Fish', variants: true, unit: '1 kg', price: 250, pre: true },
-    { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true },
-    { id: 'boti',    name: 'Boti Curry', unit: '1 kg', price: 300, pre: true },
-    { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true }
+    { id: 'chicken', name: 'Chicken Curry / Fry', base: 'Chicken', variants: true, unit: '1 kg', price: 180, meatKey: 'chicken' },
+    { id: 'mutton',  name: 'Mutton Curry', unit: '1 kg', price: 250, meatKey: 'mutton' },
+    { id: 'fish',    name: 'Fish Curry / Fry', base: 'Fish', variants: true, unit: '1 kg', price: 250, pre: true, meatKey: 'fish' },
+    { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true, meatKey: 'paya' },
+    { id: 'boti',    name: 'Boti Curry', unit: '1 kg', price: 300, pre: true, meatKey: 'boti' },
+    { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true, meatKey: 'head' }
   ]},
   { section: 'Bagara Rice', nonVeg: false, items: [
     { id: 'basmati', name: 'Basmati Bagara Rice', unit: '1 kg', price: 250 },
@@ -314,6 +315,36 @@ function dateAfter(days) {
 }
 function escapeHtml(s) {
   return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ===== meat rates from the Google Sheet (Rates tab, one rate per meat) =====
+let meatRates = {};    // { chicken: 300, mutton: 700, ... } ₹ per kg
+let ratesLoaded = false;
+function meatByType() {
+  const out = {};
+  meatItems().forEach(i => { out[i.meatKey] = (out[i.meatKey] || 0) + i.qty; });
+  return out;
+}
+function meatTotal() {
+  return meatItems().reduce((n, i) => n + i.qty * (meatRates[i.meatKey] || 0), 0);
+}
+function grandTotal() {
+  return cartTotal() + meatTotal();
+}
+function meatReady() {
+  return !nonVegInCart() || meatItems().every(i => meatRates[i.meatKey] > 0);
+}
+async function loadMeatRate() {
+  if (!CONFIG.sheetUrl || CONFIG.sheetUrl.startsWith('PASTE')) return;
+  try {
+    const r = await fetch(CONFIG.sheetUrl);
+    const d = await r.json();
+    meatRates = d.rates || {};
+    ratesLoaded = true;
+  } catch (e) {
+    ratesLoaded = false;
+  }
+  refresh();
 }
 
 // ===== cart actions =====
@@ -396,7 +427,7 @@ function refresh() {
   renderMenu();
   renderSlots();
   const items = cartItems();
-  const total = cartTotal();
+  const total = grandTotal();
   const count = items.reduce((n, i) => n + i.qty, 0);
 
   document.getElementById('summary').innerHTML = items.length
@@ -404,7 +435,14 @@ function refresh() {
         ? `${itemLine(i)}`
         : `${itemLine(i)} = ₹${i.price * i.qty}`).join('<br>')
     : 'Your cart is empty.';
-  document.getElementById('total').textContent = `Total: ₹${total}`;
+  const itemsOnly = cartTotal();
+  const meatAmt = meatTotal();
+  document.getElementById('total').textContent = meatAmt
+    ? `Items ₹${itemsOnly} + Meat ₹${meatAmt} = Total ₹${total}`
+    : `Total: ₹${total}`;
+  if (meatItems().length && !meatReady()) {
+    document.getElementById('total').textContent = `Items ₹${itemsOnly} + meat (rate not available yet)`;
+  }
   document.getElementById('cartBadge').textContent = count;
   document.getElementById('cartTotalText').textContent = `₹${total}`;
 
@@ -413,7 +451,14 @@ function refresh() {
   const meat = meatItems();
   document.getElementById('nvAlert').hidden = meat.length === 0;
   document.getElementById('nvList').innerHTML = meat.map(i =>
-    `<li><strong>${fullName(i)}</strong>: ${qtyLabel(i)} (meat cost extra)</li>`).join('');
+    `<li><strong>${fullName(i)}</strong>: ${qtyLabel(i)}${meatRates[i.meatKey] ? ` × ₹${meatRates[i.meatKey]} = <strong>₹${i.qty * meatRates[i.meatKey]}</strong>` : ' (rate not available)'}</li>`).join('');
+  const rateLines = [...new Set(meat.map(i => i.meatKey))].map(k => {
+    const item = meat.find(i => i.meatKey === k);
+    return `${item.base || item.name.split(' ')[0]} ₹${meatRates[k] || '?'}/kg`;
+  });
+  document.getElementById('rateInfo').textContent = meat.length
+    ? (meatReady() ? `Today's meat rates: ${rateLines.join(', ')}` : "Today's meat rate is not updated for some items. Please enquire on WhatsApp.")
+    : '';
   document.getElementById('enqBtn').href =
     `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildEnquiry())}`;
 
@@ -432,14 +477,21 @@ function itemsWithPrice() {
 }
 
 function buildEnquiry() {
-  const meat = meatItems().map(i => `${fullName(i)} ${i.qty} kg`).join(', ');
+  const meat = meatItems();
+  const meatLines = meat.length
+    ? ["Meat (add at today's rate):", ...meat.map(i => {
+        const rate = meatRates[i.meatKey];
+        return `- ${fullName(i)} ${i.qty} kg${rate ? ` × ₹${rate} = ₹${i.qty * rate}` : ''}`;
+      })]
+    : [];
   return [
     "Enquiry - Srujana's Cloud Kitchen",
-    "Please confirm the final cost (meat at the day's rate) for:",
+    'Please confirm this order:',
     ...itemsWithPrice(),
     '',
-    `Items total (without meat): ₹${cartTotal()}`,
-    `Meat to add at the day's rate: ${meat || 'none'}`
+    `Items total: ₹${cartTotal()}`,
+    ...meatLines,
+    ...(meatReady() && meat.length ? [`Meat total: ₹${meatTotal()}`, `Final total: ₹${grandTotal()}`] : [])
   ].join('\n');
 }
 
@@ -468,17 +520,18 @@ function validateUtr() {
 
 // Order: cart -> meat enquiry -> details -> pay -> UTR -> send
 function updateSend() {
-  const total = cartTotal();
+  const total = grandTotal();
   const enquiryDone = !nonVegInCart() || document.getElementById('enquired').checked;
 
   // Pay by UPI enables only after the meat enquiry box is ticked
   const payBtn = document.getElementById('payBtn');
-  const payOk = total > 0 && enquiryDone;
+  const payOk = total > 0 && enquiryDone && meatReady();
   payBtn.classList.toggle('pay-off', !payOk);
 
   let hint = '';
   if (cartItems().length === 0) hint = 'Add items to your order to continue.';
   else if (!enquiryDone) hint = 'Still needed: enquire on WhatsApp and tick "I have confirmed the final cost" to enable payment.';
+  else if (!meatReady()) hint = "Meat rate is not available right now. Please enquire on WhatsApp.";
   else if (validateDetails()) hint = 'Still needed: ' + validateDetails();
   else if (!payClicked) hint = 'Still needed: pay using the QR or Pay by UPI button.';
   else if (validateUtr()) hint = 'Still needed: ' + validateUtr();
@@ -507,10 +560,11 @@ function buildMessage() {
     'Items:',
     ...itemsWithPrice(),
     '',
-    `Amount paid by UPI: ₹${cartTotal()}`,
+    `Items total: ₹${cartTotal()}`,
+    ...(meat.length ? [`Meat cost: ₹${meatTotal()}`, ...meat.map(i => `  ${fullName(i)} ${i.qty} kg × ₹${meatRates[i.meatKey] || '?'}`)] : []),
+    `Total paid by UPI: ₹${grandTotal()}`,
     `UTR: ${utr}`,
-    'Customer says payment is done. Please verify in your bank app before cooking.',
-    ...(meat.length ? ['', `Meat to add at the day's rate: ${meat.map(i => `${fullName(i)} ${i.qty} kg`).join(', ')}`] : [])
+    'Customer says payment is done. Please verify in your bank app before cooking.'
   ].join('\n');
 }
 
@@ -530,6 +584,7 @@ function logOrder() {
     total: cartTotal(),
     meatItems: meatItems().map(i => `${fullName(i)} ${i.qty} kg`).join('; '),
     meatKg: meatKg(),
+    meatByType: meatByType(),
     utr: document.getElementById('utr').value.trim()
   };
   // no-cors + plain body: the sheet still receives the data
@@ -625,7 +680,7 @@ document.getElementById('locBtn').addEventListener('click', () => {
 // ===== cart panel (opened from the bottom bar) =====
 function renderCartSheet() {
   const items = cartItems();
-  document.getElementById('cartSheetTotal').textContent = `₹${cartTotal()}`;
+  document.getElementById('cartSheetTotal').textContent = `₹${grandTotal()}`;
   document.getElementById('cartList').innerHTML = items.length
     ? items.map(i => `
       <div class="c-row">
@@ -678,7 +733,9 @@ document.getElementById('enquired').addEventListener('change', updateSend);
 setInterval(() => { renderSlots(); updateSend(); }, 60000);
 
 initMap();
+loadMeatRate();
 refresh();
+setInterval(loadMeatRate, 5 * 60 * 1000);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
