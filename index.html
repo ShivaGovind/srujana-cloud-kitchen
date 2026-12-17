@@ -64,7 +64,9 @@
   .pay-off { opacity:.5; pointer-events:none; }
 
   .small { font-size:12.5px; color:#6b778a; margin-top:6px; }
-  .hint { font-size:13.5px; color:var(--red); font-weight:600; text-align:center; min-height:18px; margin-top:10px; }
+  .hint { display:block; background:#fff4cc; border-left:5px solid #f2b705; border-radius:12px; padding:12px 14px; margin:14px 0 4px; font-size:14px; font-weight:600; color:#0a2a4d; line-height:1.45; box-shadow:0 2px 8px rgba(242,183,5,.25); }
+  .hint:empty { display:none; }
+  .hint::before { content:"\2139\00a0\00a0"; font-weight:800; color:#b07d00; }
   .err { color:var(--red); font-size:14px; margin-top:8px; min-height:18px; }
   .results { margin-top:4px; }
   .res { padding:11px 12px; border:1px solid #dde4ee; border-top:none; background:#fff; font-size:14.5px; cursor:pointer; }
@@ -103,6 +105,15 @@
   .sheet-foot .tot strong { display:block; font-size:20px; color:var(--navy); }
   .sheet-foot button { background:linear-gradient(135deg,#2fd06e,#1eb457); color:#fff; border:none; padding:13px 20px; border-radius:14px; font-weight:700; font-size:15px; cursor:pointer; }
   .empty-cart { padding:30px 0; text-align:center; color:#6b778a; }
+  .c-pending { background:#fffbea; border-radius:12px; padding:12px; margin:6px 0; border-bottom:none; }
+  .c-note { font-size:12.5px; font-weight:700; color:#b07d00; margin-top:3px; }
+  .c-pending .variant button { padding:6px 14px; margin-right:6px; border-radius:999px; border:1.5px solid #d6dee9; background:#fff; color:#0a2a4d; font-size:13px; font-weight:600; cursor:pointer; }
+  .c-pending .variant button.on { background:#0a2a4d; color:#fff; border-color:#0a2a4d; }
+  .phone-row { display:flex; gap:8px; }
+  .phone-row input { flex:1; min-width:0; }
+  .cc { display:flex; align-items:center; padding:0 14px; border:1.5px solid #d6dee9; border-radius:12px; background:#eef3fa; font-weight:700; color:#0a2a4d; font-size:16px; }
+  .field-err { color:#b33a3a; font-size:13px; font-weight:600; margin:6px 0 0; }
+  .field-err:empty { display:none; }
 </style>
 </head>
 <body>
@@ -137,8 +148,8 @@
     <div class="total" id="total">Total: ₹0</div>
 
     <div id="nvAlert" class="notice" hidden>
-      <strong>Original cost will be added (meat extra)</strong>
-      <p class="small" style="color:#5a4a00">Cooking charge is shown above. Meat cost is added to your total:</p>
+      <strong>Meat cost is added to your total</strong>
+      <p class="small" style="color:#5a4a00">Meat is charged per kg at today's rate:</p>
       <p class="small" id="rateInfo" style="color:#5a4a00;font-weight:700"></p>
       <ul id="nvList"></ul>
       <a id="enqBtn" class="btn btn-wa" href="#" target="_blank">Enquire on WhatsApp first</a>
@@ -156,8 +167,12 @@
     <h2>3 · Your details and address</h2>
     <label for="name">Name</label>
     <input id="name" autocomplete="name">
-    <label for="phone">Phone</label>
-    <input id="phone" type="tel" inputmode="numeric" autocomplete="tel">
+    <label for="phone">Mobile number</label>
+    <div class="phone-row">
+      <span class="cc">+91</span>
+      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile number">
+    </div>
+    <p class="field-err" id="phoneErr"></p>
 
     <label for="addrSearch">Search your area or landmark</label>
     <input id="addrSearch" placeholder="Type area, street or landmark" autocomplete="off">
@@ -274,9 +289,12 @@ function istNow() {
   return new Date(new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone }));
 }
 function cartItems() {
-  return ITEMS.filter(i => cart[i.id] > 0).map(i => ({
-    ...i, qty: cart[i.id], variant: choice[i.id] || ''
-  }));
+  return ITEMS.filter(i => cart[i.id] > 0 && !(i.variants && !choice[i.id]))
+    .map(i => ({ ...i, qty: cart[i.id], variant: choice[i.id] || '' }));
+}
+function pendingItems() {
+  return ITEMS.filter(i => i.variants && cart[i.id] > 0 && !choice[i.id])
+    .map(i => ({ ...i, qty: cart[i.id] }));
 }
 function fullName(i) {
   return i.variants ? `${i.base} ${i.variant}`.trim() : i.name;
@@ -500,6 +518,8 @@ function validateDetails() {
   const name = document.getElementById('name').value.trim();
   const phone = document.getElementById('phone').value.replace(/\s/g, '');
   const address = document.getElementById('address').value.trim();
+  const pend = pendingItems();
+  if (pend.length) return `Choose Curry or Fry for ${pend.map(i => i.base).join(' and ')}.`;
   const items = cartItems();
   if (items.length === 0) return 'Add at least one item.';
   const needChoice = items.filter(i => i.variants && !i.variant);
@@ -508,7 +528,7 @@ function validateDetails() {
     return 'Snacks are a separate order (delivered later). Please remove either the snacks or the other items.';
   }
   if (!name) return 'Enter your name.';
-  if (!/^\d{10}$/.test(phone)) return 'Enter a valid 10-digit phone number.';
+  if (!/^[6-9]\d{9}$/.test(phone)) return 'Enter a valid 10-digit mobile number starting with 6, 7, 8 or 9.';
   if (!address) return 'Enter your delivery address.';
   return '';
 }
@@ -529,7 +549,8 @@ function updateSend() {
   payBtn.classList.toggle('pay-off', !payOk);
 
   let hint = '';
-  if (cartItems().length === 0) hint = 'Add items to your order to continue.';
+  if (pendingItems().length) hint = 'Still needed: choose Curry or Fry for ' + pendingItems().map(i => i.base).join(' and ') + ' to add it to your order.';
+  else if (cartItems().length === 0) hint = 'Add items to your order to continue.';
   else if (!enquiryDone) hint = 'Still needed: enquire on WhatsApp and tick "I have confirmed the final cost" to enable payment.';
   else if (!meatReady()) hint = "Meat rate is not available right now. Please enquire on WhatsApp.";
   else if (validateDetails()) hint = 'Still needed: ' + validateDetails();
@@ -551,7 +572,7 @@ function buildMessage() {
   return [
     "New order - Srujana's Cloud Kitchen",
     `Name: ${name}`,
-    `Phone: ${phone}`,
+    `Phone: +91 ${phone}`,
     `Address: ${address}`,
     `Landmark: ${landmark || '-'}`,
     `Map: ${geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : 'not pinned'}`,
@@ -680,9 +701,9 @@ document.getElementById('locBtn').addEventListener('click', () => {
 // ===== cart panel (opened from the bottom bar) =====
 function renderCartSheet() {
   const items = cartItems();
+  const pend = pendingItems();
   document.getElementById('cartSheetTotal').textContent = `₹${grandTotal()}`;
-  document.getElementById('cartList').innerHTML = items.length
-    ? items.map(i => `
+  const itemHtml = items.map(i => `
       <div class="c-row">
         <div class="c-name">${escapeHtml(itemLine(i))}</div>
         <div class="c-price">₹${i.price * i.qty}</div>
@@ -692,8 +713,25 @@ function renderCartSheet() {
           <button onclick="change('${i.id}', 1)" aria-label="Increase">+</button>
           <button class="c-remove" onclick="change('${i.id}', -${i.qty})">Remove</button>
         </div>
-      </div>`).join('')
-    : '<div class="empty-cart">Your cart is empty.<br>Add items from the menu.</div>';
+      </div>`).join('');
+  const pendHtml = pend.map(i => `
+      <div class="c-row c-pending">
+        <div class="c-name">${i.name}</div>
+        <div class="c-note">Choose Curry or Fry to add this to your order (${qtyLabel(i)})</div>
+        <div class="variant">
+          ${['Curry', 'Fry'].map(v =>
+            `<button class="${choice[i.id] === v ? 'on' : ''}" onclick="setVariant('${i.id}','${v}')">${v}</button>`
+          ).join('')}
+        </div>
+        <div class="c-ctrl">
+          <button onclick="change('${i.id}', -1)" aria-label="Reduce">−</button>
+          <span>${i.qty}</span>
+          <button onclick="change('${i.id}', 1)" aria-label="Increase">+</button>
+          <button class="c-remove" onclick="change('${i.id}', -${i.qty})">Remove</button>
+        </div>
+      </div>`).join('');
+  document.getElementById('cartList').innerHTML =
+    (itemHtml + pendHtml) || '<div class="empty-cart">Your cart is empty.<br>Add items from the menu.</div>';
 }
 function openCart() {
   renderCartSheet();
@@ -729,6 +767,19 @@ document.getElementById('cartCheckout').addEventListener('click', () => {
   })
 );
 document.getElementById('enquired').addEventListener('change', updateSend);
+
+// phone: digits only, max 10, +91 is shown as a fixed prefix
+document.getElementById('phone').addEventListener('input', e => {
+  let v = e.target.value.replace(/\D/g, '');
+  if (v.length > 10 && v.startsWith('91')) v = v.slice(2);   // pasted with 91 / +91
+  v = v.slice(0, 10);
+  e.target.value = v;
+  const err = document.getElementById('phoneErr');
+  if (!v) err.textContent = '';
+  else if (!/^[6-9]/.test(v)) err.textContent = 'Mobile number must start with 9, 8, 7 or 6.';
+  else if (v.length < 10) err.textContent = `Enter all 10 digits (${v.length}/10).`;
+  else err.textContent = '';
+});
 
 setInterval(() => { renderSlots(); updateSend(); }, 60000);
 
