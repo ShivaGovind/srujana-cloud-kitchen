@@ -9,97 +9,100 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root { --navy:#0a2a4d; --sky:#4fb3e8; --yellow:#f2b705; --red:#b33a3a; --cream:#fff3ef; --ink:#1b2a3a; }
+  :root { --navy:#0a2a4d; --sky:#4fb3e8; --yellow:#f2b705; --red:#b33a3a; --ink:#1b2a3a; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#fff; padding-bottom:40px; }
-  header { background:var(--navy); color:#fff; padding:18px 16px 14px; border-bottom:5px solid var(--yellow); }
-  header h1 { margin:0; font-size:22px; }
-  header p { margin:4px 0 0; opacity:.85; font-size:14px; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#f4f6fb; padding-bottom:96px; font-size:15px; }
+  header { background:linear-gradient(135deg,#0a2a4d 0%,#16507f 100%); color:#fff; padding:22px 18px 26px; border-radius:0 0 24px 24px; box-shadow:0 6px 18px rgba(10,42,77,.25); }
+  header h1 { margin:0; font-size:21px; letter-spacing:.2px; }
+  header p { margin:4px 0 0; opacity:.9; font-size:13px; }
   .brand { display:flex; align-items:center; gap:14px; }
-  .logo { width:72px; height:auto; background:#fff; border-radius:8px; padding:3px; flex-shrink:0; }
-  main { max-width:620px; margin:0 auto; padding:12px 14px; }
-  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.5px; background:var(--red); color:#fff; margin:18px 0 0; padding:9px 12px; border-radius:8px 8px 0 0; }
-  .box h2 { margin:-14px -14px 12px; border-radius:10px 10px 0 0; }
-  .row { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid #eee; }
-  .row:nth-child(even) { background:var(--cream); }
+  .logo { width:76px; height:auto; background:#fff; border-radius:14px; padding:3px; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  main { max-width:640px; margin:0 auto; padding:8px 14px 0; }
+
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.8px; background:linear-gradient(90deg,#b33a3a,#d1493f); color:#fff; margin:22px 0 6px; padding:10px 14px; border-radius:12px; box-shadow:0 2px 6px rgba(179,58,58,.25); }
+  .box h2 { margin:-16px -16px 14px; border-radius:18px 18px 0 0; }
+
+  .colhead { display:flex; font-size:12px; font-weight:700; color:#6b778a; text-transform:uppercase; letter-spacing:.5px; padding:4px 14px; }
+  .colhead .c-items { flex:1; }
+  .colhead .c-price { width:70px; text-align:right; }
+  .colhead .c-qty { width:140px; text-align:center; }
+
+  .row { display:flex; align-items:center; gap:8px; background:#fff; border-radius:14px; margin:8px 0; padding:14px; box-shadow:0 1px 4px rgba(15,30,60,.08); }
   .info { flex:1; }
-  .name { font-weight:600; }
-  .unit { font-size:12px; color:#667; }
-  .price { font-weight:700; color:var(--navy); min-width:64px; text-align:right; }
-  .pre { color:var(--red); }
-  .qty { display:flex; align-items:center; gap:6px; }
-  .qty button { width:30px; height:30px; border:none; border-radius:50%; background:var(--navy); color:#fff; font-size:18px; cursor:pointer; }
-  .qty span { min-width:48px; text-align:center; font-weight:600; font-size:14px; }
-  .notice { background:#fff4cc; border-left:4px solid var(--yellow); padding:10px 12px; margin:14px 0; font-size:14px; border-radius:6px; }
-  .timings { background:var(--cream); padding:10px 12px; border-radius:8px; font-size:14px; line-height:1.6; margin-top:14px; }
-  .box { background:#f7f9fc; border:1px solid #dde4ee; border-radius:10px; padding:14px; margin-top:18px; }
-  label { display:block; font-size:14px; font-weight:600; margin:10px 0 4px; }
-  input, select { width:100%; padding:10px; border:1px solid #bbc6d4; border-radius:8px; font-size:16px; }
-  .total { font-size:20px; font-weight:700; color:var(--navy); margin-top:12px; }
-  .btn { display:block; width:100%; text-align:center; padding:13px; border:none; border-radius:10px; font-size:16px; font-weight:700; text-decoration:none; cursor:pointer; margin-top:12px; }
-  .btn-pay { background:var(--sky); color:var(--navy); }
-  .btn-wa { background:#25d366; color:#fff; }
-  .btn-loc { background:var(--navy); color:#fff; font-size:14px; padding:10px; }
-  .btn:disabled { background:#bbb; color:#fff; cursor:not-allowed; }
-  .small { font-size:12px; color:#556; margin-top:6px; }
-  .err { color:var(--red); font-size:14px; margin-top:8px; min-height:18px; }
-  .pre-note { color:var(--red); }
-  .results { margin-top:4px; }
-  .res { padding:9px 10px; border:1px solid #dde4ee; border-top:none; background:#fff; font-size:14px; cursor:pointer; }
-  .res:first-child { border-top:1px solid #dde4ee; border-radius:8px 8px 0 0; }
-  .res:last-child { border-radius:0 0 8px 8px; }
-  .res:hover { background:var(--cream); }
-  #map { height:260px; border-radius:8px; border:1px solid #bbc6d4; margin-top:8px; }
-  .qr { display:block; width:220px; max-width:100%; margin:12px auto 4px; border-radius:8px; }
-  .chk { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:14px; font-weight:600; }
-  .chk input { width:auto; margin:0; }
-  footer { text-align:center; font-size:13px; color:#556; margin-top:24px; }
-  /* ===== modern UI overrides ===== */
-  body { background:#f4f6fb; padding-bottom:96px; font-size:15px; }
-  header { background:linear-gradient(135deg,#0a2a4d 0%,#16507f 100%); border-bottom:none; padding:22px 18px 26px; border-radius:0 0 24px 24px; box-shadow:0 6px 18px rgba(10,42,77,.25); }
-  header h1 { font-size:21px; letter-spacing:.2px; }
-  header p { font-size:13px; opacity:.9; }
-  .logo { width:76px; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
-  main { max-width:640px; padding:8px 14px 0; }
-  h2 { background:linear-gradient(90deg,#b33a3a,#d1493f); border-radius:12px; margin:22px 0 10px; padding:10px 14px; font-size:13px; letter-spacing:.8px; box-shadow:0 2px 6px rgba(179,58,58,.25); }
-  .box h2 { margin:-16px -16px 14px; border-radius:16px 16px 0 0; }
-  .row { background:#fff; border:none; border-radius:14px; margin:8px 0; padding:14px; box-shadow:0 1px 4px rgba(15,30,60,.08); }
-  .row:nth-child(even) { background:#fff; }
-  .name { font-size:15.5px; color:#15273d; }
+  .name { font-weight:600; font-size:15.5px; color:#15273d; }
   .unit { font-size:12.5px; color:#7a8699; margin-top:2px; }
-  .price { font-size:16px; color:#0a2a4d; min-width:70px; }
-  .qty { background:#eef3fa; border-radius:999px; padding:4px; gap:4px; }
-  .qty button { width:34px; height:34px; background:#0a2a4d; font-size:20px; line-height:1; transition:transform .1s; }
+  .price { font-weight:700; color:var(--navy); min-width:70px; text-align:right; font-size:16px; }
+  .pre-note { color:var(--red); }
+  .qty { display:flex; align-items:center; justify-content:center; gap:4px; width:140px; background:#eef3fa; border-radius:999px; padding:4px; }
+  .qty button { width:34px; height:34px; border:none; border-radius:50%; background:var(--navy); color:#fff; font-size:20px; line-height:1; cursor:pointer; transition:transform .1s; }
   .qty button:active { transform:scale(.9); }
-  .qty span { min-width:58px; font-size:14px; color:#0a2a4d; }
-  .notice { background:#fff8dd; border-left:none; border-radius:14px; box-shadow:inset 0 0 0 1px #f5e3a0; padding:14px; }
-  .timings { background:#fff; border-radius:14px; box-shadow:0 1px 4px rgba(15,30,60,.08); padding:14px; color:#2b3a4f; }
-  .box { background:#fff; border:none; border-radius:18px; padding:16px; margin-top:22px; box-shadow:0 4px 16px rgba(15,30,60,.08); }
-  label { color:#2b3a4f; font-size:13.5px; margin:14px 0 6px; }
-  input, select { border:1.5px solid #d6dee9; border-radius:12px; padding:12px; background:#fbfcfe; font-size:16px; transition:border-color .2s, box-shadow .2s; }
+  .qty span { min-width:52px; text-align:center; font-weight:600; font-size:14px; color:var(--navy); }
+
+  .variant { margin-top:8px; }
+  .variant-label { font-size:12.5px; font-weight:700; color:var(--red); margin-bottom:4px; }
+  .variant button { padding:6px 14px; margin-right:6px; border-radius:999px; border:1.5px solid #d6dee9; background:#fff; color:var(--navy); font-size:13px; font-weight:600; cursor:pointer; }
+  .variant button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  .notice { background:#fff8dd; border-radius:14px; box-shadow:inset 0 0 0 1px #f5e3a0; padding:14px; margin:14px 0; font-size:14px; }
+  .notice ul { margin:6px 0 0 18px; padding:0; }
+  .timings { background:#fff; border-radius:14px; box-shadow:0 1px 4px rgba(15,30,60,.08); padding:14px; font-size:14px; line-height:1.6; margin-top:14px; color:#2b3a4f; }
+
+  .box { background:#fff; border-radius:18px; padding:16px; margin-top:22px; box-shadow:0 4px 16px rgba(15,30,60,.08); }
+  .total { font-size:22px; font-weight:700; color:var(--navy); margin-top:12px; }
+  label { display:block; font-size:13.5px; font-weight:600; color:#2b3a4f; margin:14px 0 6px; }
+  input, select { width:100%; padding:12px; border:1.5px solid #d6dee9; border-radius:12px; font-size:16px; background:#fbfcfe; transition:border-color .2s, box-shadow .2s; }
   input:focus, select:focus { outline:none; border-color:#4fb3e8; box-shadow:0 0 0 3px rgba(79,179,232,.25); }
-  .total { font-size:22px; }
-  .btn { border-radius:14px; padding:15px; font-size:16px; box-shadow:0 4px 12px rgba(0,0,0,.08); transition:transform .1s, opacity .2s; }
+  .chk { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; font-weight:600; background:#f4f8fd; border-radius:12px; padding:12px; }
+  .chk input { width:auto; margin:0; }
+
+  .btn { display:block; width:100%; text-align:center; padding:15px; border:none; border-radius:14px; font-size:16px; font-weight:700; text-decoration:none; cursor:pointer; margin-top:12px; box-shadow:0 4px 12px rgba(0,0,0,.08); transition:transform .1s, opacity .2s; }
   .btn:active { transform:scale(.98); }
   .btn-pay { background:linear-gradient(135deg,#4fb3e8,#2f8fd0); color:#fff; }
   .btn-wa { background:linear-gradient(135deg,#2fd06e,#1eb457); color:#fff; }
-  .btn-loc { background:#eef3fa; color:#0a2a4d; box-shadow:none; border:1.5px solid #d6dee9; font-size:14px; padding:12px; }
-  .btn:disabled { background:#d5dbe5; color:#fff; box-shadow:none; }
-  .res { border-radius:0; font-size:14.5px; padding:11px 12px; }
-  .res:first-child { border-radius:12px 12px 0 0; }
-  .res:last-child { border-radius:0 0 12px 12px; }
-  #map { border-radius:14px; height:240px; border:1.5px solid #d6dee9; }
-  .qr { width:200px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
-  .chk { background:#f4f8fd; border-radius:12px; padding:12px; margin-top:12px; }
-  footer { margin-top:30px; color:#7a8699; font-size:13px; line-height:1.6; }
-  .small { font-size:12.5px; color:#6b778a; }
-  .err { font-size:14px; }
+  .btn-loc { background:#eef3fa; color:var(--navy); border:1.5px solid #d6dee9; box-shadow:none; font-size:14px; padding:12px; }
+  .btn:disabled { background:#d5dbe5; color:#fff; box-shadow:none; cursor:not-allowed; }
+  .pay-off { opacity:.5; pointer-events:none; }
 
-  /* sticky total bar */
-  #stickyBar { position:fixed; left:0; right:0; bottom:0; background:#0a2a4d; color:#fff; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px)); box-shadow:0 -4px 16px rgba(10,42,77,.25); z-index:20; }
+  .small { font-size:12.5px; color:#6b778a; margin-top:6px; }
+  .hint { font-size:13.5px; color:var(--red); font-weight:600; text-align:center; min-height:18px; margin-top:10px; }
+  .err { color:var(--red); font-size:14px; margin-top:8px; min-height:18px; }
+  .results { margin-top:4px; }
+  .res { padding:11px 12px; border:1px solid #dde4ee; border-top:none; background:#fff; font-size:14.5px; cursor:pointer; }
+  .res:first-child { border-top:1px solid #dde4ee; border-radius:12px 12px 0 0; }
+  .res:last-child { border-radius:0 0 12px 12px; }
+  .res:hover { background:#fff3ef; }
+  #map { height:240px; border-radius:14px; border:1.5px solid #d6dee9; margin-top:8px; }
+  .qr { display:block; width:200px; max-width:100%; margin:12px auto 4px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
+  footer { text-align:center; font-size:13px; color:#7a8699; margin-top:30px; line-height:1.6; }
+
+  #stickyBar { position:fixed; left:0; right:0; bottom:0; z-index:20; background:#0a2a4d; color:#fff; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px)); box-shadow:0 -4px 16px rgba(10,42,77,.25); }
   #stickyBar .sum { font-size:13px; opacity:.9; }
   #stickyBar .amt { font-size:18px; font-weight:700; }
   #stickyBar a { background:#f2b705; color:#0a2a4d; text-decoration:none; font-weight:700; padding:11px 18px; border-radius:12px; font-size:15px; }
+
+  [hidden] { display:none !important; }
+  .cart-open { background:none; border:none; color:#fff; text-align:left; padding:0; cursor:pointer; font-family:inherit; }
+  .cart-open { position:relative; display:flex; align-items:center; justify-content:center; width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,.12); flex-shrink:0; }
+  .cart-total { color:#fff; font-size:20px; font-weight:800; margin-left:12px; }
+  .cart-badge { position:absolute; top:-2px; right:-2px; min-width:22px; height:22px; padding:0 6px; border-radius:999px; background:#f2b705; color:#0a2a4d; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px #0a2a4d; }
+  .overlay { position:fixed; inset:0; background:rgba(10,20,35,.5); z-index:30; display:flex; align-items:flex-end; justify-content:center; }
+  .sheet { background:#fff; width:100%; max-width:640px; max-height:80vh; border-radius:22px 22px 0 0; display:flex; flex-direction:column; box-shadow:0 -8px 24px rgba(0,0,0,.2); }
+  .sheet-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid #eef1f6; }
+  .sheet-head strong { font-size:17px; color:var(--navy); }
+  .sheet-close { background:#eef3fa; border:none; border-radius:50%; width:34px; height:34px; font-size:16px; cursor:pointer; color:var(--navy); }
+  .sheet-body { overflow-y:auto; padding:6px 18px; }
+  .c-row { padding:14px 0; border-bottom:1px solid #eef1f6; }
+  .c-name { font-weight:600; color:#15273d; font-size:15px; }
+  .c-price { font-size:13.5px; color:#6b778a; margin-top:2px; }
+  .c-ctrl { display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .c-ctrl button { width:34px; height:34px; border:none; border-radius:50%; background:var(--navy); color:#fff; font-size:18px; cursor:pointer; }
+  .c-ctrl span { min-width:28px; text-align:center; font-weight:700; color:var(--navy); }
+  .c-remove { width:auto !important; border-radius:999px !important; padding:0 12px; font-size:13px !important; background:#fdecec !important; color:var(--red) !important; margin-left:auto; }
+  .sheet-foot { display:flex; align-items:center; gap:12px; padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px)); border-top:1px solid #eef1f6; }
+  .sheet-foot .tot { flex:1; font-size:13px; color:#6b778a; }
+  .sheet-foot .tot strong { display:block; font-size:20px; color:var(--navy); }
+  .sheet-foot button { background:linear-gradient(135deg,#2fd06e,#1eb457); color:#fff; border:none; padding:13px 20px; border-radius:14px; font-weight:700; font-size:15px; cursor:pointer; }
+  .empty-cart { padding:30px 0; text-align:center; color:#6b778a; }
 </style>
 </head>
 <body>
@@ -109,7 +112,7 @@
     <img src="logo.png" alt="Srujana's Cloud Kitchen logo" class="logo">
     <div>
       <h1>Srujana's Cloud Kitchen</h1>
-      <p>Hyderabad Authentic Telangana Style • Freshly prepared to order</p>
+      <p>Hyderabad Authentic Telangana Style • Home-cooked taste, made fresh for you</p>
     </div>
   </div>
 </header>
@@ -128,13 +131,15 @@
     Delivery by Rapido. Delivery charges are paid by you directly to Rapido.
   </div>
 
-  <div class="box">
+  <div class="box" id="orderBox">
     <h2>1 · Your order</h2>
     <div id="summary">Your cart is empty.</div>
     <div class="total" id="total">Total: ₹0</div>
+
     <div id="nvAlert" class="notice" hidden>
-      <strong>Original cost will be added.</strong><br>
-      Non-veg orders are considered, but the final cost includes meat at the day's rate. Please call or WhatsApp Srujana's Cloud Kitchen to confirm before paying.
+      <strong>Original cost will be added (meat extra)</strong>
+      <p class="small" style="color:#5a4a00">These items are cooking charge only. Meat is added at the day's rate for:</p>
+      <ul id="nvList"></ul>
       <a id="enqBtn" class="btn btn-wa" href="#" target="_blank">Enquire on WhatsApp first</a>
       <label class="chk"><input type="checkbox" id="enquired"> I have confirmed the final cost with SCK</label>
     </div>
@@ -169,14 +174,14 @@
 
   <div class="box" id="paymentBox">
     <h2>4 · Pay and send</h2>
-    <p class="small"><strong>Step A:</strong> Pay the total using the QR code or the Pay by UPI button.<br><strong>Step B:</strong> Enter the UTR number from your payment app (at least the last 6 digits).<br><strong>Step C:</strong> Tap Send order on WhatsApp.</p>
+    <p class="small"><strong>Step A:</strong> Tick the confirmation box if there are non-veg curries, then pay using the QR code or the Pay by UPI button.<br><strong>Step B:</strong> Enter the UTR number from your payment app (at least the last 6 digits).<br><strong>Step C:</strong> Tap Send order on WhatsApp.</p>
     <img src="qr.jpg" alt="PhonePe QR code - scan to pay" class="qr">
     <p class="small" style="text-align:center">Scan with PhonePe, GPay, Paytm, or any UPI app</p>
     <a id="payBtn" class="btn btn-pay" href="#" onclick="markPaid()">Pay by UPI</a>
     <p class="small">UPI ID: <strong id="upiText"></strong></p>
     <label for="utr">UTR / transaction reference (required, at least last 6 digits)</label>
     <input id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 123456789012">
-    <p id="hint" class="small" style="text-align:center;color:#b33a3a;font-weight:600;min-height:18px;margin-top:10px"></p>
+    <p id="hint" class="hint"></p>
     <button id="sendBtn" class="btn btn-wa" disabled>Send order on WhatsApp</button>
     <div class="err" id="err"></div>
   </div>
@@ -188,11 +193,29 @@
 </main>
 
 <div id="stickyBar">
-  <div>
-    <div class="sum" id="stickySum">Your cart is empty</div>
-    <div class="amt" id="stickyTotal">₹0</div>
+  <button type="button" class="cart-open" id="cartOpen" aria-label="Open cart">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+    </svg>
+    <span class="cart-badge" id="cartBadge">0</span>
+  </button>
+  <span class="cart-total" id="cartTotalText">₹0</span>
+  <a href="#orderBox">Checkout ↑</a>
+</div>
+
+<div id="cartSheet" class="overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <strong>Your cart</strong>
+      <button type="button" class="sheet-close" id="cartClose" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body" id="cartList"></div>
+    <div class="sheet-foot">
+      <div class="tot">Total<strong id="cartSheetTotal">₹0</strong></div>
+      <button type="button" id="cartCheckout">Checkout</button>
+    </div>
   </div>
-  <a href="#paymentBox">Checkout ↓</a>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -200,28 +223,29 @@
 // ===== CONFIG: edit these =====
 const CONFIG = {
   whatsappNumber: '919346354074',   // country code + number, no +
-  upiId: '9346354074@ybl',        // replace with your real UPI ID
+  upiId: '9346354074@ybl',          // your UPI ID
   payeeName: "Srujana's Cloud Kitchen",
   morningCutoffMin: 10 * 60,        // 10:00 AM
   eveningCutoffMin: 17 * 60 + 30,   // 5:30 PM
   snacksDeliveryTime: '11:30 AM',
-  snacksDaysAhead: 3,
+  snacksDaysAhead: 3,               // snacks: day 3 or day 4 after ordering
   timeZone: 'Asia/Kolkata',
   sheetUrl: 'https://script.google.com/macros/s/AKfycbzdmOHb3s-yyvZ92Osllphk1qAkOJAsJw3o_IcgQ_CEY7G5AoweSzFSEkEvLu_ptnSA/exec'
 };
 
-// ===== MENU (from the non-veg menu PDF) =====
-// nonVeg: curries that need the "original cost will be added" alert
-// snack:  ordered alone, delivered 2 days later at 11:30 AM
+// ===== MENU =====
+// nonVeg: curries with meat cost extra (alert + enquiry)
+// variants: customer chooses Curry or Fry after selecting quantity
+// snack: ordered alone, delivered later at 11:30 AM
 const MENU = [
   { section: 'Meal Combo', nonVeg: false, items: [
     { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: 'Person', price: 270 }
   ]},
   { section: 'Non-Veg Curries', nonVeg: true, items: [
     { id: 'egg',     name: 'Egg Curry (6 eggs)', unit: '6 eggs', price: 150 },
-    { id: 'chicken', name: 'Chicken Curry / Fry', unit: '1 kg', price: 180 },
+    { id: 'chicken', name: 'Chicken Curry / Fry', base: 'Chicken', variants: true, unit: '1 kg', price: 180 },
     { id: 'mutton',  name: 'Mutton Curry', unit: '1 kg', price: 250 },
-    { id: 'fish',    name: 'Fish Curry / Fry', unit: '1 kg', price: 250, pre: true },
+    { id: 'fish',    name: 'Fish Curry / Fry', base: 'Fish', variants: true, unit: '1 kg', price: 250, pre: true },
     { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true },
     { id: 'boti',    name: 'Boti Curry', unit: '1 kg', price: 300, pre: true },
     { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true }
@@ -236,10 +260,12 @@ const MENU = [
   ]}
 ];
 const ITEMS = MENU.flatMap(s => s.items);
-// egg curry has a fixed price, so it skips the enquiry step
+// egg curry has a fixed price, so it skips the meat alert and enquiry
 const NV_IDS = new Set(MENU.filter(s => s.nonVeg).flatMap(s => s.items.filter(i => i.id !== 'egg').map(i => i.id)));
 const SNACK_IDS = new Set(ITEMS.filter(i => i.snack).map(i => i.id));
+const MAX_QTY = 5;
 const cart = {};        // id -> quantity
+const choice = {};      // id -> 'Curry' | 'Fry'
 let payClicked = false;
 
 // ===== helpers =====
@@ -247,10 +273,33 @@ function istNow() {
   return new Date(new Date().toLocaleString('en-US', { timeZone: CONFIG.timeZone }));
 }
 function cartItems() {
-  return ITEMS.filter(i => cart[i.id] > 0).map(i => ({ ...i, qty: cart[i.id] }));
+  return ITEMS.filter(i => cart[i.id] > 0).map(i => ({
+    ...i, qty: cart[i.id], variant: choice[i.id] || ''
+  }));
+}
+function fullName(i) {
+  return i.variants ? `${i.base} ${i.variant}`.trim() : i.name;
+}
+function qtyLabel(i) {
+  if (i.unit === '1 kg') return `${i.qty} kg`;
+  if (i.unit === '6 eggs') return `${i.qty} × 6 eggs = ${i.qty * 6} eggs`;
+  return `${i.qty} × ${i.unit}`;
+}
+function itemLine(i) {
+  if (i.unit === '6 eggs') return `${i.qty} × 6 eggs = ${i.qty * 6} Egg Curry`;
+  return `${qtyLabel(i)} ${fullName(i)}`;
 }
 function cartTotal() {
   return cartItems().reduce((sum, i) => sum + i.price * i.qty, 0);
+}
+function meatItems() {
+  return cartItems().filter(i => NV_IDS.has(i.id));
+}
+function meatKg() {
+  return meatItems().reduce((n, i) => n + i.qty, 0);
+}
+function nonVegInCart() {
+  return meatItems().length > 0;
 }
 function hasPreOrder() {
   return cartItems().some(i => i.pre);
@@ -258,37 +307,34 @@ function hasPreOrder() {
 function hasSnacks() {
   return cartItems().some(i => SNACK_IDS.has(i.id));
 }
-function nonVegInCart() {
-  return cartItems().some(i => NV_IDS.has(i.id));
-}
-const MAX_QTY = 5;
-function qtyLabel(i) {
-  if (i.unit === '1 kg') return `${i.qty} kg`;
-  if (i.unit === '6 eggs') return `${i.qty} × 6 eggs = ${i.qty * 6} eggs`;
-  return `${i.qty} × ${i.unit}`;
-}
 function dateAfter(days) {
   return new Date(Date.now() + days * 86400000).toLocaleDateString('en-IN', {
     timeZone: CONFIG.timeZone, weekday: 'short', day: 'numeric', month: 'short'
   });
 }
-function markPaid() {
-  payClicked = true;
-  updateSend();
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+// ===== cart actions =====
 function change(id, delta) {
   cart[id] = Math.min(MAX_QTY, Math.max(0, (cart[id] || 0) + delta));
   payClicked = false;
   refresh();
 }
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function setVariant(id, v) {
+  choice[id] = v;
+  refresh();
+}
+function markPaid() {
+  payClicked = true;
+  updateSend();
 }
 
-// ===== slots: cutoffs, pre-order rule, snacks rule =====
+// ===== slots =====
 function slotOptions() {
   if (hasSnacks()) {
-    const first = CONFIG.snacksDaysAhead;      // 2 days after ordering
+    const first = CONFIG.snacksDaysAhead;
     return [first, first + 1].map(d => ({
       v: `snacks-${d}`,
       t: `Snacks - delivery ${dateAfter(d)} at ${CONFIG.snacksDeliveryTime}`
@@ -317,90 +363,126 @@ function renderSlots() {
 function renderMenu() {
   document.getElementById('menu').innerHTML = MENU.map(sec => `
     <h2>${sec.section}</h2>
-    ${sec.items.map(i => `
+    <div class="colhead"><span class="c-items">Items</span><span class="c-price">Price</span><span class="c-qty">Quantity</span></div>
+    ${sec.items.map(i => {
+      const q = cart[i.id] || 0;
+      const chooser = i.variants && q > 0 ? `
+        <div class="variant">
+          <div class="variant-label">Choose Curry or Fry:</div>
+          ${['Curry', 'Fry'].map(v =>
+            `<button class="${choice[i.id] === v ? 'on' : ''}" onclick="setVariant('${i.id}','${v}')">${v}</button>`
+          ).join('')}
+        </div>` : '';
+      return `
       <div class="row">
         <div class="info">
           <div class="name ${i.pre ? 'pre-note' : ''}">${i.name}${i.pre ? ' *' : ''}</div>
           <div class="unit">${i.unit === '1 kg' ? 'per kg' : i.unit}${i.snack ? ' • order 2 days ahead' : ''}</div>
+          ${chooser}
         </div>
         <div class="price">₹${i.price}</div>
         <div class="qty">
           <button onclick="change('${i.id}', -1)" aria-label="Remove one">−</button>
-          <span>${cart[i.id] || 0}${i.unit === '1 kg' ? ' kg' : ''}</span>
+          <span>${q}${i.unit === '1 kg' ? ' kg' : ''}</span>
           <button onclick="change('${i.id}', 1)" aria-label="Add one">+</button>
         </div>
-      </div>`).join('')}
+      </div>`;
+    }).join('')}
   `).join('');
 }
 
-// ===== summary, payment, send =====
+// ===== summary, meat alert, payment =====
 function refresh() {
   renderMenu();
   renderSlots();
   const items = cartItems();
   const total = cartTotal();
+  const count = items.reduce((n, i) => n + i.qty, 0);
+
   document.getElementById('summary').innerHTML = items.length
     ? items.map(i => i.unit === '6 eggs'
-        ? `${i.qty} × 6 eggs = ${i.qty * 6} Egg Curry`
-        : `${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`).join('<br>')
+        ? `${itemLine(i)}`
+        : `${itemLine(i)} = ₹${i.price * i.qty}`).join('<br>')
     : 'Your cart is empty.';
   document.getElementById('total').textContent = `Total: ₹${total}`;
-  const count = items.reduce((n, i) => n + i.qty, 0);
-  document.getElementById('stickyTotal').textContent = `₹${total}`;
-  document.getElementById('stickySum').textContent = count ? `${count} item${count > 1 ? 's' : ''} in your order` : 'Your cart is empty';
+  document.getElementById('cartBadge').textContent = count;
+  document.getElementById('cartTotalText').textContent = `₹${total}`;
+
+  renderCartSheet();
+  // meat alert lists exactly which items get extra meat cost
+  const meat = meatItems();
+  document.getElementById('nvAlert').hidden = meat.length === 0;
+  document.getElementById('nvList').innerHTML = meat.map(i =>
+    `<li><strong>${fullName(i)}</strong>: ${qtyLabel(i)} (meat cost extra)</li>`).join('');
+  document.getElementById('enqBtn').href =
+    `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildEnquiry())}`;
 
   const pay = document.getElementById('payBtn');
   if (total > 0) {
     pay.href = `upi://pay?pa=${encodeURIComponent(CONFIG.upiId)}&pn=${encodeURIComponent(CONFIG.payeeName)}&am=${total}&cu=INR&tn=${encodeURIComponent('Srujana Order')}`;
-    pay.style.pointerEvents = 'auto';
-    pay.style.opacity = '1';
   } else {
     pay.href = '#';
-    pay.style.pointerEvents = 'none';
-    pay.style.opacity = '.5';
   }
   document.getElementById('upiText').textContent = CONFIG.upiId;
-
-  const nv = nonVegInCart();
-  document.getElementById('nvAlert').hidden = !nv;
-  document.getElementById('enqBtn').href =
-    `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildEnquiry())}`;
   updateSend();
 }
 
+function itemsWithPrice() {
+  return cartItems().map(i => `- ${itemLine(i)} = ₹${i.price * i.qty}`);
+}
+
 function buildEnquiry() {
-  const lines = cartItems().map(i => `- ${qtyLabel(i)} ${i.name}`);
+  const meat = meatItems().map(i => `${fullName(i)} ${i.qty} kg`).join(', ');
   return [
     "Enquiry - Srujana's Cloud Kitchen",
-    'Please confirm the final cost (meat added at the day\'s rate) for:',
-    ...lines
+    "Please confirm the final cost (meat at the day's rate) for:",
+    ...itemsWithPrice(),
+    '',
+    `Items total (without meat): ₹${cartTotal()}`,
+    `Meat to add at the day's rate: ${meat || 'none'}`
   ].join('\n');
 }
 
-function validate() {
+// ===== validation: details first, then UTR =====
+function validateDetails() {
   const name = document.getElementById('name').value.trim();
   const phone = document.getElementById('phone').value.replace(/\s/g, '');
   const address = document.getElementById('address').value.trim();
-  const utr = document.getElementById('utr').value.trim();
   const items = cartItems();
   if (items.length === 0) return 'Add at least one item.';
+  const needChoice = items.filter(i => i.variants && !i.variant);
+  if (needChoice.length) return `Choose Curry or Fry for ${needChoice.map(i => i.base).join(' and ')}.`;
   if (hasSnacks() && items.some(i => !SNACK_IDS.has(i.id))) {
-    return 'Snacks are a separate order (delivered 2 days later). Please remove either the snacks or the other items.';
+    return 'Snacks are a separate order (delivered later). Please remove either the snacks or the other items.';
   }
   if (!name) return 'Enter your name.';
   if (!/^\d{10}$/.test(phone)) return 'Enter a valid 10-digit phone number.';
   if (!address) return 'Enter your delivery address.';
-  if (!/^\d{6,12}$/.test(utr)) return 'Enter the UTR from your UPI payment (at least the last 6 digits) to send the order.';
+  return '';
+}
+function validateUtr() {
+  const utr = document.getElementById('utr').value.trim();
+  if (!/^\d{6,12}$/.test(utr)) return 'enter the UTR from your UPI payment (at least the last 6 digits).';
   return '';
 }
 
+// Order: cart -> meat enquiry -> details -> pay -> UTR -> send
 function updateSend() {
+  const total = cartTotal();
   const enquiryDone = !nonVegInCart() || document.getElementById('enquired').checked;
+
+  // Pay by UPI enables only after the meat enquiry box is ticked
+  const payBtn = document.getElementById('payBtn');
+  const payOk = total > 0 && enquiryDone;
+  payBtn.classList.toggle('pay-off', !payOk);
+
   let hint = '';
   if (cartItems().length === 0) hint = 'Add items to your order to continue.';
-  else if (validate()) hint = 'Still needed: ' + validate();
-  else if (!payClicked) hint = 'Still needed: tap Pay by UPI first.';
-  else if (!enquiryDone) hint = 'Still needed: enquire on WhatsApp and tick the confirmation box.';
+  else if (!enquiryDone) hint = 'Still needed: enquire on WhatsApp and tick "I have confirmed the final cost" to enable payment.';
+  else if (validateDetails()) hint = 'Still needed: ' + validateDetails();
+  else if (!payClicked) hint = 'Still needed: pay using the QR or Pay by UPI button.';
+  else if (validateUtr()) hint = 'Still needed: ' + validateUtr();
+
   document.getElementById('hint').textContent = hint;
   document.getElementById('sendBtn').disabled = !!hint;
 }
@@ -412,7 +494,7 @@ function buildMessage() {
   const landmark = document.getElementById('landmark').value.trim();
   const slot = document.getElementById('slot').selectedOptions[0].textContent;
   const utr = document.getElementById('utr').value.trim();
-  const lines = cartItems().map(i => `- ${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`);
+  const meat = meatItems();
   return [
     "New order - Srujana's Cloud Kitchen",
     `Name: ${name}`,
@@ -423,12 +505,12 @@ function buildMessage() {
     `Slot: ${slot}`,
     '',
     'Items:',
-    ...lines,
+    ...itemsWithPrice(),
     '',
-    `Amount to verify (UPI): ₹${cartTotal()}`,
+    `Amount paid by UPI: ₹${cartTotal()}`,
     `UTR: ${utr}`,
     'Customer says payment is done. Please verify in your bank app before cooking.',
-    ...(nonVegInCart() ? ['', 'Note: non-veg amounts are cooking charges only; meat cost added on the day\'s rate.'] : [])
+    ...(meat.length ? ['', `Meat to add at the day's rate: ${meat.map(i => `${fullName(i)} ${i.qty} kg`).join(', ')}`] : [])
   ].join('\n');
 }
 
@@ -444,8 +526,10 @@ function logOrder() {
     landmark: document.getElementById('landmark').value.trim(),
     map: geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : '',
     slot: document.getElementById('slot').selectedOptions[0].textContent,
-    items: cartItems().map(i => `${qtyLabel(i)} ${i.name}`).join('; '),
+    items: itemsWithPrice().map(s => s.replace(/^- /, '')).join('; '),
     total: cartTotal(),
+    meatItems: meatItems().map(i => `${fullName(i)} ${i.qty} kg`).join('; '),
+    meatKg: meatKg(),
     utr: document.getElementById('utr').value.trim()
   };
   // no-cors + plain body: the sheet still receives the data
@@ -453,8 +537,8 @@ function logOrder() {
 }
 
 document.getElementById('sendBtn').addEventListener('click', () => {
-  const err = validate();
-  document.getElementById('err').textContent = err;
+  const err = validateDetails() || validateUtr();
+  document.getElementById('err').textContent = err ? 'Please check: ' + err : '';
   if (err) return;
   logOrder();
   const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildMessage())}`;
@@ -462,7 +546,7 @@ document.getElementById('sendBtn').addEventListener('click', () => {
 });
 
 // ===== delivery location: map pin + search (OpenStreetMap, free, no API key) =====
-let geo = null;            // { lat, lng } once pinned
+let geo = null;
 let map = null, marker = null;
 let searchTimer = null;
 let lastResults = [];
@@ -490,7 +574,6 @@ function setGeo(lat, lng, centre) {
 }
 
 async function searchPlaces(q) {
-  // bias results to Hyderabad area
   const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=in` +
     `&viewbox=78.1,17.7,78.8,17.1&bounded=0&q=${encodeURIComponent(q + ' Hyderabad')}`;
   try {
@@ -539,8 +622,43 @@ document.getElementById('locBtn').addEventListener('click', () => {
   }, { enableHighAccuracy: true, timeout: 10000 });
 });
 
+// ===== cart panel (opened from the bottom bar) =====
+function renderCartSheet() {
+  const items = cartItems();
+  document.getElementById('cartSheetTotal').textContent = `₹${cartTotal()}`;
+  document.getElementById('cartList').innerHTML = items.length
+    ? items.map(i => `
+      <div class="c-row">
+        <div class="c-name">${escapeHtml(itemLine(i))}</div>
+        <div class="c-price">₹${i.price * i.qty}</div>
+        <div class="c-ctrl">
+          <button onclick="change('${i.id}', -1)" aria-label="Reduce">−</button>
+          <span>${i.qty}</span>
+          <button onclick="change('${i.id}', 1)" aria-label="Increase">+</button>
+          <button class="c-remove" onclick="change('${i.id}', -${i.qty})">Remove</button>
+        </div>
+      </div>`).join('')
+    : '<div class="empty-cart">Your cart is empty.<br>Add items from the menu.</div>';
+}
+function openCart() {
+  renderCartSheet();
+  document.getElementById('cartSheet').hidden = false;
+}
+function closeCart() {
+  document.getElementById('cartSheet').hidden = true;
+}
+document.getElementById('cartOpen').addEventListener('click', openCart);
+document.getElementById('cartClose').addEventListener('click', closeCart);
+document.getElementById('cartSheet').addEventListener('click', e => {
+  if (e.target.id === 'cartSheet') closeCart();
+});
+document.getElementById('cartCheckout').addEventListener('click', () => {
+  closeCart();
+  document.getElementById('orderBox').scrollIntoView({ behavior: 'smooth' });
+});
+
 // ===== wiring =====
-['name', 'phone', 'address', 'utr', 'slot'].forEach(id =>
+['name', 'phone', 'address', 'utr', 'slot', 'landmark'].forEach(id =>
   document.getElementById(id).addEventListener('input', () => {
     document.getElementById('err').textContent = '';
     updateSend();
