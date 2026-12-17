@@ -54,6 +54,52 @@
   .chk { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:14px; font-weight:600; }
   .chk input { width:auto; margin:0; }
   footer { text-align:center; font-size:13px; color:#556; margin-top:24px; }
+  /* ===== modern UI overrides ===== */
+  body { background:#f4f6fb; padding-bottom:96px; font-size:15px; }
+  header { background:linear-gradient(135deg,#0a2a4d 0%,#16507f 100%); border-bottom:none; padding:22px 18px 26px; border-radius:0 0 24px 24px; box-shadow:0 6px 18px rgba(10,42,77,.25); }
+  header h1 { font-size:21px; letter-spacing:.2px; }
+  header p { font-size:13px; opacity:.9; }
+  .logo { width:76px; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  main { max-width:640px; padding:8px 14px 0; }
+  h2 { background:linear-gradient(90deg,#b33a3a,#d1493f); border-radius:12px; margin:22px 0 10px; padding:10px 14px; font-size:13px; letter-spacing:.8px; box-shadow:0 2px 6px rgba(179,58,58,.25); }
+  .box h2 { margin:-16px -16px 14px; border-radius:16px 16px 0 0; }
+  .row { background:#fff; border:none; border-radius:14px; margin:8px 0; padding:14px; box-shadow:0 1px 4px rgba(15,30,60,.08); }
+  .row:nth-child(even) { background:#fff; }
+  .name { font-size:15.5px; color:#15273d; }
+  .unit { font-size:12.5px; color:#7a8699; margin-top:2px; }
+  .price { font-size:16px; color:#0a2a4d; min-width:70px; }
+  .qty { background:#eef3fa; border-radius:999px; padding:4px; gap:4px; }
+  .qty button { width:34px; height:34px; background:#0a2a4d; font-size:20px; line-height:1; transition:transform .1s; }
+  .qty button:active { transform:scale(.9); }
+  .qty span { min-width:58px; font-size:14px; color:#0a2a4d; }
+  .notice { background:#fff8dd; border-left:none; border-radius:14px; box-shadow:inset 0 0 0 1px #f5e3a0; padding:14px; }
+  .timings { background:#fff; border-radius:14px; box-shadow:0 1px 4px rgba(15,30,60,.08); padding:14px; color:#2b3a4f; }
+  .box { background:#fff; border:none; border-radius:18px; padding:16px; margin-top:22px; box-shadow:0 4px 16px rgba(15,30,60,.08); }
+  label { color:#2b3a4f; font-size:13.5px; margin:14px 0 6px; }
+  input, select { border:1.5px solid #d6dee9; border-radius:12px; padding:12px; background:#fbfcfe; font-size:16px; transition:border-color .2s, box-shadow .2s; }
+  input:focus, select:focus { outline:none; border-color:#4fb3e8; box-shadow:0 0 0 3px rgba(79,179,232,.25); }
+  .total { font-size:22px; }
+  .btn { border-radius:14px; padding:15px; font-size:16px; box-shadow:0 4px 12px rgba(0,0,0,.08); transition:transform .1s, opacity .2s; }
+  .btn:active { transform:scale(.98); }
+  .btn-pay { background:linear-gradient(135deg,#4fb3e8,#2f8fd0); color:#fff; }
+  .btn-wa { background:linear-gradient(135deg,#2fd06e,#1eb457); color:#fff; }
+  .btn-loc { background:#eef3fa; color:#0a2a4d; box-shadow:none; border:1.5px solid #d6dee9; font-size:14px; padding:12px; }
+  .btn:disabled { background:#d5dbe5; color:#fff; box-shadow:none; }
+  .res { border-radius:0; font-size:14.5px; padding:11px 12px; }
+  .res:first-child { border-radius:12px 12px 0 0; }
+  .res:last-child { border-radius:0 0 12px 12px; }
+  #map { border-radius:14px; height:240px; border:1.5px solid #d6dee9; }
+  .qr { width:200px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
+  .chk { background:#f4f8fd; border-radius:12px; padding:12px; margin-top:12px; }
+  footer { margin-top:30px; color:#7a8699; font-size:13px; line-height:1.6; }
+  .small { font-size:12.5px; color:#6b778a; }
+  .err { font-size:14px; }
+
+  /* sticky total bar */
+  #stickyBar { position:fixed; left:0; right:0; bottom:0; background:#0a2a4d; color:#fff; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px)); box-shadow:0 -4px 16px rgba(10,42,77,.25); z-index:20; }
+  #stickyBar .sum { font-size:13px; opacity:.9; }
+  #stickyBar .amt { font-size:18px; font-weight:700; }
+  #stickyBar a { background:#f2b705; color:#0a2a4d; text-decoration:none; font-weight:700; padding:11px 18px; border-radius:12px; font-size:15px; }
 </style>
 </head>
 <body>
@@ -83,7 +129,7 @@
   </div>
 
   <div class="box">
-    <h2>Your order</h2>
+    <h2>1 · Your order</h2>
     <div id="summary">Your cart is empty.</div>
     <div class="total" id="total">Total: ₹0</div>
     <div id="nvAlert" class="notice" hidden>
@@ -95,13 +141,13 @@
   </div>
 
   <div class="box">
-    <h2>Delivery slot</h2>
-    <label for="slot">Choose when you want your order</label>
+    <h2>2 · Delivery slot</h2>
+    <label for="slot">When should we deliver?</label>
     <select id="slot"></select>
   </div>
 
   <div class="box">
-    <h2>Your details</h2>
+    <h2>3 · Your details and address</h2>
     <label for="name">Name</label>
     <input id="name" autocomplete="name">
     <label for="phone">Phone</label>
@@ -121,15 +167,16 @@
     <input id="landmark" placeholder="e.g. near temple, opposite school">
   </div>
 
-  <div class="box">
-    <h2>Payment</h2>
-    <p class="small">Pay the total by UPI first. Then enter the UTR (transaction reference) from your UPI app, at least the last 6 digits. The order can only be sent after a valid UTR is entered. If payment fails, you can't send the order.</p>
+  <div class="box" id="paymentBox">
+    <h2>4 · Pay and send</h2>
+    <p class="small"><strong>Step A:</strong> Pay the total using the QR code or the Pay by UPI button.<br><strong>Step B:</strong> Enter the UTR number from your payment app (at least the last 6 digits).<br><strong>Step C:</strong> Tap Send order on WhatsApp.</p>
     <img src="qr.jpg" alt="PhonePe QR code - scan to pay" class="qr">
     <p class="small" style="text-align:center">Scan with PhonePe, GPay, Paytm, or any UPI app</p>
     <a id="payBtn" class="btn btn-pay" href="#" onclick="markPaid()">Pay by UPI</a>
     <p class="small">UPI ID: <strong id="upiText"></strong></p>
     <label for="utr">UTR / transaction reference (required, at least last 6 digits)</label>
     <input id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 123456789012">
+    <p id="hint" class="small" style="text-align:center;color:#b33a3a;font-weight:600;min-height:18px;margin-top:10px"></p>
     <button id="sendBtn" class="btn btn-wa" disabled>Send order on WhatsApp</button>
     <div class="err" id="err"></div>
   </div>
@@ -139,6 +186,14 @@
     Durganagar, Kistareddy Pet, Ameenpur, Hyderabad
   </footer>
 </main>
+
+<div id="stickyBar">
+  <div>
+    <div class="sum" id="stickySum">Your cart is empty</div>
+    <div class="amt" id="stickyTotal">₹0</div>
+  </div>
+  <a href="#paymentBox">Checkout ↓</a>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -167,7 +222,6 @@ const MENU = [
     { id: 'chicken', name: 'Chicken Curry / Fry', unit: '1 kg', price: 180 },
     { id: 'mutton',  name: 'Mutton Curry', unit: '1 kg', price: 250 },
     { id: 'fish',    name: 'Fish Curry / Fry', unit: '1 kg', price: 250, pre: true },
-    { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true },
     { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true },
     { id: 'boti',    name: 'Boti Curry', unit: '1 kg', price: 300, pre: true },
     { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true }
@@ -291,6 +345,9 @@ function refresh() {
         : `${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`).join('<br>')
     : 'Your cart is empty.';
   document.getElementById('total').textContent = `Total: ₹${total}`;
+  const count = items.reduce((n, i) => n + i.qty, 0);
+  document.getElementById('stickyTotal').textContent = `₹${total}`;
+  document.getElementById('stickySum').textContent = count ? `${count} item${count > 1 ? 's' : ''} in your order` : 'Your cart is empty';
 
   const pay = document.getElementById('payBtn');
   if (total > 0) {
@@ -339,8 +396,13 @@ function validate() {
 
 function updateSend() {
   const enquiryDone = !nonVegInCart() || document.getElementById('enquired').checked;
-  const ok = !validate() && payClicked && enquiryDone;
-  document.getElementById('sendBtn').disabled = !ok;
+  let hint = '';
+  if (cartItems().length === 0) hint = 'Add items to your order to continue.';
+  else if (validate()) hint = 'Still needed: ' + validate();
+  else if (!payClicked) hint = 'Still needed: tap Pay by UPI first.';
+  else if (!enquiryDone) hint = 'Still needed: enquire on WhatsApp and tick the confirmation box.';
+  document.getElementById('hint').textContent = hint;
+  document.getElementById('sendBtn').disabled = !!hint;
 }
 
 function buildMessage() {
