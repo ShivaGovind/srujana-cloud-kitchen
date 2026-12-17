@@ -135,13 +135,14 @@ const CONFIG = {
   payeeName: "Srujana's Cloud Kitchen",
   morningCutoffMin: 10 * 60,        // 10:00 AM
   eveningCutoffMin: 17 * 60 + 30,   // 5:30 PM
-  timeZone: 'Asia/Kolkata'
+  timeZone: 'Asia/Kolkata',
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbzdmOHb3s-yyvZ92Osllphk1qAkOJAsJw3o_IcgQ_CEY7G5AoweSzFSEkEvLu_ptnSA/exec'  // Apps Script Web app URL (script.google.com/macros/s/...)
 };
 
 // ===== MENU (from the non-veg menu PDF) =====
 const MENU = [
   { section: 'Meal Combo', nonVeg: false, items: [
-    { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: '1 Person', price: 269 }
+    { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: '1 portion', price: 269 }
   ]},
   { section: 'Non-Veg Curries', nonVeg: true, items: [
     { id: 'chicken', name: 'Chicken Curry / Fry', unit: '1 kg', price: 180 },
@@ -330,9 +331,33 @@ document.getElementById('sendBtn').addEventListener('click', () => {
   const err = validate();
   document.getElementById('err').textContent = err;
   if (err) return;
+  logOrder();
   const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildMessage())}`;
   window.open(url, '_blank');
 });
+
+function logOrder() {
+  if (!CONFIG.sheetUrl || CONFIG.sheetUrl.startsWith('PASTE')) return;
+  const now = istNow();
+  const slotText = document.getElementById('slot').selectedOptions[0].textContent;
+  const data = {
+    date: now.toLocaleDateString('en-IN'),
+    time: now.toLocaleTimeString('en-IN'),
+    name: document.getElementById('name').value.trim(),
+    phone: document.getElementById('phone').value.replace(/\s/g, ''),
+    address: document.getElementById('address').value.trim(),
+    landmark: document.getElementById('landmark').value.trim(),
+    map: geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : '',
+    slot: slotText,
+    items: cartItems().map(i => `${qtyLabel(i)} ${i.name}`).join('; '),
+    total: cartTotal(),
+    utr: document.getElementById('utr').value.trim()
+  };
+  // no-cors + plain body avoids browser blocking; the sheet still receives the data
+  fetch(CONFIG.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) }).catch(() => {});
+}
+
+
 
 ['name', 'phone', 'address', 'utr', 'slot'].forEach(id =>
   document.getElementById(id).addEventListener('input', () => {
