@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0a2a4d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root { --navy:#0a2a4d; --sky:#4fb3e8; --yellow:#f2b705; --red:#b33a3a; --cream:#fff3ef; --ink:#1b2a3a; }
   * { box-sizing: border-box; }
@@ -16,9 +17,9 @@
   header p { margin:4px 0 0; opacity:.85; font-size:14px; }
   .brand { display:flex; align-items:center; gap:14px; }
   .logo { width:72px; height:auto; background:#fff; border-radius:8px; padding:3px; flex-shrink:0; }
-  .qr { display:block; width:220px; max-width:100%; margin:12px auto 4px; border-radius:8px; }
   main { max-width:620px; margin:0 auto; padding:12px 14px; }
   h2 { font-size:15px; text-transform:uppercase; letter-spacing:.5px; background:var(--red); color:#fff; margin:18px 0 0; padding:9px 12px; border-radius:8px 8px 0 0; }
+  .box h2 { margin:-14px -14px 12px; border-radius:10px 10px 0 0; }
   .row { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid #eee; }
   .row:nth-child(even) { background:var(--cream); }
   .info { flex:1; }
@@ -28,7 +29,7 @@
   .pre { color:var(--red); }
   .qty { display:flex; align-items:center; gap:6px; }
   .qty button { width:30px; height:30px; border:none; border-radius:50%; background:var(--navy); color:#fff; font-size:18px; cursor:pointer; }
-  .qty span { min-width:20px; text-align:center; font-weight:600; }
+  .qty span { min-width:48px; text-align:center; font-weight:600; font-size:14px; }
   .notice { background:#fff4cc; border-left:4px solid var(--yellow); padding:10px 12px; margin:14px 0; font-size:14px; border-radius:6px; }
   .timings { background:var(--cream); padding:10px 12px; border-radius:8px; font-size:14px; line-height:1.6; margin-top:14px; }
   .box { background:#f7f9fc; border:1px solid #dde4ee; border-radius:10px; padding:14px; margin-top:18px; }
@@ -38,15 +39,18 @@
   .btn { display:block; width:100%; text-align:center; padding:13px; border:none; border-radius:10px; font-size:16px; font-weight:700; text-decoration:none; cursor:pointer; margin-top:12px; }
   .btn-pay { background:var(--sky); color:var(--navy); }
   .btn-wa { background:#25d366; color:#fff; }
+  .btn-loc { background:var(--navy); color:#fff; font-size:14px; padding:10px; }
   .btn:disabled { background:#bbb; color:#fff; cursor:not-allowed; }
   .small { font-size:12px; color:#556; margin-top:6px; }
   .err { color:var(--red); font-size:14px; margin-top:8px; min-height:18px; }
+  .pre-note { color:var(--red); }
   .results { margin-top:4px; }
   .res { padding:9px 10px; border:1px solid #dde4ee; border-top:none; background:#fff; font-size:14px; cursor:pointer; }
   .res:first-child { border-top:1px solid #dde4ee; border-radius:8px 8px 0 0; }
   .res:last-child { border-radius:0 0 8px 8px; }
   .res:hover { background:var(--cream); }
-  .btn-loc { background:var(--navy); color:#fff; font-size:14px; padding:10px; margin-top:10px; }
+  #map { height:260px; border-radius:8px; border:1px solid #bbc6d4; margin-top:8px; }
+  .qr { display:block; width:220px; max-width:100%; margin:12px auto 4px; border-radius:8px; }
   .chk { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:14px; font-weight:600; }
   .chk input { width:auto; margin:0; }
   footer { text-align:center; font-size:13px; color:#556; margin-top:24px; }
@@ -73,12 +77,13 @@
     <strong>Order timings</strong><br>
     Morning: orders till 10:00 AM, delivery 12:30–1:30 PM<br>
     Evening: orders till 5:30 PM, delivery 7:30–8:30 PM<br>
-    <span class="pre">* Pre-order items need 1 day advance, subject to availability.</span><br>
+    Snacks: ordered alone, delivered 2 days later at 11:30 AM<br>
+    <span class="pre-note">* Pre-order items need 1 day advance, subject to availability.</span><br>
     Delivery by Rapido. Delivery charges are paid by you directly to Rapido.
   </div>
 
   <div class="box">
-    <h2 style="margin:-14px -14px 12px; border-radius:10px 10px 0 0;">Your order</h2>
+    <h2>Your order</h2>
     <div id="summary">Your cart is empty.</div>
     <div class="total" id="total">Total: ₹0</div>
     <div id="nvAlert" class="notice" hidden>
@@ -90,26 +95,34 @@
   </div>
 
   <div class="box">
-    <h2 style="margin:-14px -14px 12px; border-radius:10px 10px 0 0;">Your details</h2>
-    <label for="name">Name</label>
-    <input id="name" autocomplete="name">
-    <label for="phone">Phone</label>
-    <input id="phone" type="tel" inputmode="numeric" autocomplete="tel">
-    <label for="addrSearch">Search your area or landmark</label>
-    <input id="addrSearch" placeholder="Type area, street or landmark" autocomplete="off">
-    <div id="addrResults" class="results"></div>
-    <button type="button" class="btn btn-loc" id="locBtn">Use my current location</button>
-    <p class="small" id="locStatus"></p>
-    <label for="address">Full address (house / flat no., street, area)</label>
-    <input id="address" placeholder="e.g. Flat 2-14, Durganagar" autocomplete="street-address">
-    <label for="landmark">Landmark (optional)</label>
-    <input id="landmark" placeholder="e.g. near temple, opposite school">
-    <label for="slot">Slot</label>
+    <h2>Delivery slot</h2>
+    <label for="slot">Choose when you want your order</label>
     <select id="slot"></select>
   </div>
 
   <div class="box">
-    <h2 style="margin:-14px -14px 12px; border-radius:10px 10px 0 0;">Payment</h2>
+    <h2>Your details</h2>
+    <label for="name">Name</label>
+    <input id="name" autocomplete="name">
+    <label for="phone">Phone</label>
+    <input id="phone" type="tel" inputmode="numeric" autocomplete="tel">
+
+    <label for="addrSearch">Search your area or landmark</label>
+    <input id="addrSearch" placeholder="Type area, street or landmark" autocomplete="off">
+    <div id="addrResults" class="results"></div>
+    <button type="button" class="btn btn-loc" id="locBtn">Use my current location</button>
+    <p class="small">Tap or drag the pin on the map to your exact door.</p>
+    <div id="map"></div>
+    <p class="small" id="locStatus"></p>
+
+    <label for="address">Full address (house / flat no., street, area)</label>
+    <input id="address" placeholder="e.g. Flat 2-14, Durganagar" autocomplete="street-address">
+    <label for="landmark">Landmark (optional)</label>
+    <input id="landmark" placeholder="e.g. near temple, opposite school">
+  </div>
+
+  <div class="box">
+    <h2>Payment</h2>
     <p class="small">Pay the total by UPI first. Then enter the UTR (transaction reference) from your UPI app, at least the last 6 digits. The order can only be sent after a valid UTR is entered. If payment fails, you can't send the order.</p>
     <img src="qr.jpg" alt="PhonePe QR code - scan to pay" class="qr">
     <p class="small" style="text-align:center">Scan with PhonePe, GPay, Paytm, or any UPI app</p>
@@ -127,6 +140,7 @@
   </footer>
 </main>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // ===== CONFIG: edit these =====
 const CONFIG = {
@@ -135,14 +149,18 @@ const CONFIG = {
   payeeName: "Srujana's Cloud Kitchen",
   morningCutoffMin: 10 * 60,        // 10:00 AM
   eveningCutoffMin: 17 * 60 + 30,   // 5:30 PM
+  snacksDeliveryTime: '11:30 AM',
+  snacksDaysAhead: 2,
   timeZone: 'Asia/Kolkata',
-  sheetUrl: 'https://script.google.com/macros/s/AKfycbzdmOHb3s-yyvZ92Osllphk1qAkOJAsJw3o_IcgQ_CEY7G5AoweSzFSEkEvLu_ptnSA/exec'  // Apps Script Web app URL (script.google.com/macros/s/...)
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbzdmOHb3s-yyvZ92Osllphk1qAkOJAsJw3o_IcgQ_CEY7G5AoweSzFSEkEvLu_ptnSA/exec'
 };
 
 // ===== MENU (from the non-veg menu PDF) =====
+// nonVeg: curries that need the "original cost will be added" alert
+// snack:  ordered alone, delivered 2 days later at 11:30 AM
 const MENU = [
   { section: 'Meal Combo', nonVeg: false, items: [
-    { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: '1 portion', price: 269 }
+    { id: 'combo', name: 'Bagara / White Rice + Chicken Curry', unit: 'portion', price: 269 }
   ]},
   { section: 'Non-Veg Curries', nonVeg: true, items: [
     { id: 'chicken', name: 'Chicken Curry / Fry', unit: '1 kg', price: 180 },
@@ -153,19 +171,21 @@ const MENU = [
     { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true },
     { id: 'egg',     name: 'Egg Curry (6 eggs)', unit: '6 eggs', price: 150 }
   ]},
-  { section: 'Bagara Rice', items: [
+  { section: 'Bagara Rice', nonVeg: false, items: [
     { id: 'basmati', name: 'Basmati Bagara Rice', unit: '1 kg', price: 250 },
     { id: 'hmt',     name: 'HMT Bagara Rice', unit: '1 kg', price: 220 }
   ]},
-  { section: 'Traditional Snacks', items: [
-    { id: 'appalu',     name: 'Appalu', unit: '1 kg', price: 500 },
-    { id: 'janthikalu', name: 'Janthikalu (Murukulu)', unit: '1 kg', price: 500 }
+  { section: 'Traditional Snacks', nonVeg: false, snack: true, items: [
+    { id: 'appalu',     name: 'Appalu', unit: '1 kg', price: 500, snack: true },
+    { id: 'janthikalu', name: 'Janthikalu (Murukulu)', unit: '1 kg', price: 500, snack: true }
   ]}
 ];
-const NV_IDS = new Set(MENU.filter(s => s.nonVeg).flatMap(s => s.items.map(i => i.id)));
-let payClicked = false;
 const ITEMS = MENU.flatMap(s => s.items);
-const cart = {};   // id -> quantity
+// egg curry has a fixed price, so it skips the enquiry step
+const NV_IDS = new Set(MENU.filter(s => s.nonVeg).flatMap(s => s.items.filter(i => i.id !== 'egg').map(i => i.id)));
+const SNACK_IDS = new Set(ITEMS.filter(i => i.snack).map(i => i.id));
+const cart = {};        // id -> quantity
+let payClicked = false;
 
 // ===== helpers =====
 function istNow() {
@@ -180,16 +200,45 @@ function cartTotal() {
 function hasPreOrder() {
   return cartItems().some(i => i.pre);
 }
+function hasSnacks() {
+  return cartItems().some(i => SNACK_IDS.has(i.id));
+}
+function nonVegInCart() {
+  return cartItems().some(i => NV_IDS.has(i.id));
+}
+const MAX_QTY = 5;
 function qtyLabel(i) {
-  return i.unit === '1 kg' ? `${i.qty} kg` : `${i.qty} × ${i.unit}`;
+  if (i.unit === '1 kg') return `${i.qty} kg`;
+  if (i.unit === '6 eggs') return `${i.qty} × 6 eggs = ${i.qty * 6} eggs`;
+  return `${i.qty} × ${i.unit}`;
+}
+function dateAfter(days) {
+  return new Date(Date.now() + days * 86400000).toLocaleDateString('en-IN', {
+    timeZone: CONFIG.timeZone, weekday: 'short', day: 'numeric', month: 'short'
+  });
+}
+function markPaid() {
+  payClicked = true;
+  updateSend();
+}
+function change(id, delta) {
+  cart[id] = Math.min(MAX_QTY, Math.max(0, (cart[id] || 0) + delta));
+  payClicked = false;
+  refresh();
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function tomorrowLabel() {
-  return new Date(Date.now() + 86400000).toLocaleDateString('en-IN', { timeZone: CONFIG.timeZone, day: 'numeric', month: 'short' });
-}
-
-// ===== slots: enforce cutoffs and pre-order rule =====
+// ===== slots: cutoffs, pre-order rule, snacks rule =====
 function slotOptions() {
+  if (hasSnacks()) {
+    const first = CONFIG.snacksDaysAhead;      // 2 days after ordering
+    return [first, first + 1].map(d => ({
+      v: `snacks-${d}`,
+      t: `Snacks - delivery ${dateAfter(d)} at ${CONFIG.snacksDeliveryTime}`
+    }));
+  }
   const now = istNow();
   const mins = now.getHours() * 60 + now.getMinutes();
   const opts = [];
@@ -197,8 +246,8 @@ function slotOptions() {
     if (mins < CONFIG.morningCutoffMin) opts.push({ v: 'today-morning', t: 'Today - Morning (delivery 12:30–1:30 PM)' });
     if (mins < CONFIG.eveningCutoffMin) opts.push({ v: 'today-evening', t: 'Today - Evening (delivery 7:30–8:30 PM)' });
   }
-  opts.push({ v: 'tomorrow-morning', t: `Tomorrow (${tomorrowLabel()}) - Morning (12:30–1:30 PM)` });
-  opts.push({ v: 'tomorrow-evening', t: `Tomorrow (${tomorrowLabel()}) - Evening (7:30–8:30 PM)` });
+  opts.push({ v: 'tomorrow-morning', t: `Tomorrow (${dateAfter(1)}) - Morning (12:30–1:30 PM)` });
+  opts.push({ v: 'tomorrow-evening', t: `Tomorrow (${dateAfter(1)}) - Evening (7:30–8:30 PM)` });
   return opts;
 }
 function renderSlots() {
@@ -209,15 +258,15 @@ function renderSlots() {
   if (opts.some(o => o.v === prev)) sel.value = prev;
 }
 
-// ===== menu rendering =====
+// ===== menu =====
 function renderMenu() {
   document.getElementById('menu').innerHTML = MENU.map(sec => `
     <h2>${sec.section}</h2>
     ${sec.items.map(i => `
       <div class="row">
         <div class="info">
-          <div class="name ${i.pre ? 'pre' : ''}">${i.name}${i.pre ? ' *' : ''}</div>
-          <div class="unit">${i.unit}</div>
+          <div class="name ${i.pre ? 'pre-note' : ''}">${i.name}${i.pre ? ' *' : ''}</div>
+          <div class="unit">${i.unit === '1 kg' ? 'per kg' : i.unit}${i.snack ? ' • order 2 days ahead' : ''}</div>
         </div>
         <div class="price">₹${i.price}</div>
         <div class="qty">
@@ -229,18 +278,35 @@ function renderMenu() {
   `).join('');
 }
 
-function change(id, delta) {
-  cart[id] = Math.max(0, (cart[id] || 0) + delta);
-  payClicked = false;
-  refresh();
-}
+// ===== summary, payment, send =====
+function refresh() {
+  renderMenu();
+  renderSlots();
+  const items = cartItems();
+  const total = cartTotal();
+  document.getElementById('summary').innerHTML = items.length
+    ? items.map(i => i.unit === '6 eggs'
+        ? `${i.qty} × 6 eggs = ${i.qty * 6} Egg Curry`
+        : `${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`).join('<br>')
+    : 'Your cart is empty.';
+  document.getElementById('total').textContent = `Total: ₹${total}`;
 
-function nonVegInCart() {
-  return cartItems().some(i => NV_IDS.has(i.id));
-}
+  const pay = document.getElementById('payBtn');
+  if (total > 0) {
+    pay.href = `upi://pay?pa=${encodeURIComponent(CONFIG.upiId)}&pn=${encodeURIComponent(CONFIG.payeeName)}&am=${total}&cu=INR&tn=${encodeURIComponent('Srujana Order')}`;
+    pay.style.pointerEvents = 'auto';
+    pay.style.opacity = '1';
+  } else {
+    pay.href = '#';
+    pay.style.pointerEvents = 'none';
+    pay.style.opacity = '.5';
+  }
+  document.getElementById('upiText').textContent = CONFIG.upiId;
 
-function markPaid() {
-  payClicked = true;
+  const nv = nonVegInCart();
+  document.getElementById('nvAlert').hidden = !nv;
+  document.getElementById('enqBtn').href =
+    `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildEnquiry())}`;
   updateSend();
 }
 
@@ -253,41 +319,16 @@ function buildEnquiry() {
   ].join('\n');
 }
 
-// ===== summary, payment link, send button =====
-function refresh() {
-  renderMenu();
-  renderSlots();
-  const items = cartItems();
-  const total = cartTotal();
-  document.getElementById('summary').innerHTML = items.length
-    ? items.map(i => `${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`).join('<br>')
-    : 'Your cart is empty.';
-  document.getElementById('total').textContent = `Total: ₹${total}`;
-
-  const pay = document.getElementById('payBtn');
-  if (total > 0) {
-    pay.href = `upi://pay?pa=${encodeURIComponent(CONFIG.upiId)}&pn=${encodeURIComponent(CONFIG.payeeName)}&am=${total}&cu=INR&tn=${encodeURIComponent("Srujana Order")}`;
-    pay.style.pointerEvents = 'auto';
-    pay.style.opacity = '1';
-  } else {
-    pay.href = '#';
-    pay.style.pointerEvents = 'none';
-    pay.style.opacity = '.5';
-  }
-  document.getElementById('upiText').textContent = CONFIG.upiId;
-  const nv = nonVegInCart();
-  document.getElementById('nvAlert').hidden = !nv;
-  document.getElementById('enqBtn').href =
-    `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(buildEnquiry())}`;
-  updateSend();
-}
-
 function validate() {
   const name = document.getElementById('name').value.trim();
   const phone = document.getElementById('phone').value.replace(/\s/g, '');
   const address = document.getElementById('address').value.trim();
   const utr = document.getElementById('utr').value.trim();
-  if (cartItems().length === 0) return 'Add at least one item.';
+  const items = cartItems();
+  if (items.length === 0) return 'Add at least one item.';
+  if (hasSnacks() && items.some(i => !SNACK_IDS.has(i.id))) {
+    return 'Snacks are a separate order (delivered 2 days later). Please remove either the snacks or the other items.';
+  }
   if (!name) return 'Enter your name.';
   if (!/^\d{10}$/.test(phone)) return 'Enter a valid 10-digit phone number.';
   if (!address) return 'Enter your delivery address.';
@@ -305,6 +346,7 @@ function buildMessage() {
   const name = document.getElementById('name').value.trim();
   const phone = document.getElementById('phone').value.replace(/\s/g, '');
   const address = document.getElementById('address').value.trim();
+  const landmark = document.getElementById('landmark').value.trim();
   const slot = document.getElementById('slot').selectedOptions[0].textContent;
   const utr = document.getElementById('utr').value.trim();
   const lines = cartItems().map(i => `- ${qtyLabel(i)} ${i.name} = ₹${i.price * i.qty}`);
@@ -313,7 +355,7 @@ function buildMessage() {
     `Name: ${name}`,
     `Phone: ${phone}`,
     `Address: ${address}`,
-    `Landmark: ${document.getElementById('landmark').value.trim() || '-'}`,
+    `Landmark: ${landmark || '-'}`,
     `Map: ${geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : 'not pinned'}`,
     `Slot: ${slot}`,
     '',
@@ -327,6 +369,26 @@ function buildMessage() {
   ].join('\n');
 }
 
+function logOrder() {
+  if (!CONFIG.sheetUrl || CONFIG.sheetUrl.startsWith('PASTE')) return;
+  const now = istNow();
+  const data = {
+    date: now.toLocaleDateString('en-IN'),
+    time: now.toLocaleTimeString('en-IN'),
+    name: document.getElementById('name').value.trim(),
+    phone: document.getElementById('phone').value.replace(/\s/g, ''),
+    address: document.getElementById('address').value.trim(),
+    landmark: document.getElementById('landmark').value.trim(),
+    map: geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : '',
+    slot: document.getElementById('slot').selectedOptions[0].textContent,
+    items: cartItems().map(i => `${qtyLabel(i)} ${i.name}`).join('; '),
+    total: cartTotal(),
+    utr: document.getElementById('utr').value.trim()
+  };
+  // no-cors + plain body: the sheet still receives the data
+  fetch(CONFIG.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) }).catch(() => {});
+}
+
 document.getElementById('sendBtn').addEventListener('click', () => {
   const err = validate();
   document.getElementById('err').textContent = err;
@@ -336,47 +398,38 @@ document.getElementById('sendBtn').addEventListener('click', () => {
   window.open(url, '_blank');
 });
 
-function logOrder() {
-  if (!CONFIG.sheetUrl || CONFIG.sheetUrl.startsWith('PASTE')) return;
-  const now = istNow();
-  const slotText = document.getElementById('slot').selectedOptions[0].textContent;
-  const data = {
-    date: now.toLocaleDateString('en-IN'),
-    time: now.toLocaleTimeString('en-IN'),
-    name: document.getElementById('name').value.trim(),
-    phone: document.getElementById('phone').value.replace(/\s/g, ''),
-    address: document.getElementById('address').value.trim(),
-    landmark: document.getElementById('landmark').value.trim(),
-    map: geo ? `https://maps.google.com/?q=${geo.lat},${geo.lng}` : '',
-    slot: slotText,
-    items: cartItems().map(i => `${qtyLabel(i)} ${i.name}`).join('; '),
-    total: cartTotal(),
-    utr: document.getElementById('utr').value.trim()
-  };
-  // no-cors + plain body avoids browser blocking; the sheet still receives the data
-  fetch(CONFIG.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) }).catch(() => {});
-}
-
-
-
-['name', 'phone', 'address', 'utr', 'slot'].forEach(id =>
-  document.getElementById(id).addEventListener('input', () => {
-    document.getElementById('err').textContent = '';
-    updateSend();
-  })
-);
-
-// ===== delivery location (free OpenStreetMap search, no API key) =====
-let geo = null;          // { lat, lng } once chosen
+// ===== delivery location: map pin + search (OpenStreetMap, free, no API key) =====
+let geo = null;            // { lat, lng } once pinned
+let map = null, marker = null;
 let searchTimer = null;
 let lastResults = [];
+const HYDERABAD = [17.4, 78.45];
 
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function initMap() {
+  map = L.map('map').setView(HYDERABAD, 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '© OpenStreetMap'
+  }).addTo(map);
+  marker = L.marker(HYDERABAD, { draggable: true }).addTo(map);
+  marker.on('dragend', () => {
+    const p = marker.getLatLng();
+    setGeo(p.lat, p.lng, false);
+  });
+  map.on('click', e => setGeo(e.latlng.lat, e.latlng.lng, false));
+}
+
+function setGeo(lat, lng, centre) {
+  geo = { lat, lng };
+  marker.setLatLng([lat, lng]);
+  if (centre) map.setView([lat, lng], 18);
+  document.getElementById('locStatus').textContent = 'Pin set. Now add your house / flat number.';
+  updateSend();
 }
 
 async function searchPlaces(q) {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=in&q=${encodeURIComponent(q)}`;
+  // bias results to Hyderabad area
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=in` +
+    `&viewbox=78.1,17.7,78.8,17.1&bounded=0&q=${encodeURIComponent(q + ' Hyderabad')}`;
   try {
     const r = await fetch(url, { headers: { 'Accept-Language': 'en' } });
     lastResults = await r.json();
@@ -398,40 +451,43 @@ document.getElementById('addrResults').addEventListener('click', e => {
   const el = e.target.closest('.res');
   if (!el) return;
   const d = lastResults[Number(el.dataset.i)];
-  geo = { lat: Number(d.lat), lng: Number(d.lon) };
   document.getElementById('address').value = d.display_name;
   document.getElementById('addrSearch').value = '';
   document.getElementById('addrResults').innerHTML = '';
-  document.getElementById('locStatus').textContent = 'Location pinned. Please add house/flat number.';
-  updateSend();
+  setGeo(Number(d.lat), Number(d.lon), true);
 });
 
 document.getElementById('locBtn').addEventListener('click', () => {
   if (!navigator.geolocation) {
-    document.getElementById('locStatus').textContent = 'Location not supported on this device. Please type the address.';
+    document.getElementById('locStatus').textContent = 'Location not supported on this device. Pick the pin on the map.';
     return;
   }
   document.getElementById('locStatus').textContent = 'Getting your location...';
   navigator.geolocation.getCurrentPosition(async pos => {
-    geo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    document.getElementById('locStatus').textContent = 'Location pinned. Please add house/flat number.';
+    setGeo(pos.coords.latitude, pos.coords.longitude, true);
     try {
       const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${geo.lat}&lon=${geo.lng}`, { headers: { 'Accept-Language': 'en' } });
       const d = await r.json();
       const addr = document.getElementById('address');
       if (!addr.value.trim() && d.display_name) addr.value = d.display_name;
-    } catch (e) { /* user can type the address */ }
-    updateSend();
+    } catch (e) { /* customer can type the address */ }
   }, () => {
-    document.getElementById('locStatus').textContent = 'Could not get location. Allow location access, or type the address.';
+    document.getElementById('locStatus').textContent = 'Could not get location. Allow location access, or pick the pin on the map.';
   }, { enableHighAccuracy: true, timeout: 10000 });
 });
 
+// ===== wiring =====
+['name', 'phone', 'address', 'utr', 'slot'].forEach(id =>
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById('err').textContent = '';
+    updateSend();
+  })
+);
 document.getElementById('enquired').addEventListener('change', updateSend);
 
-// keep slots and cutoffs fresh
 setInterval(() => { renderSlots(); updateSend(); }, 60000);
 
+initMap();
 refresh();
 
 if ('serviceWorker' in navigator) {
