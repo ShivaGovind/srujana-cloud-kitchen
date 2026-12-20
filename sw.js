@@ -1,4 +1,4 @@
-const CACHE = 'srujana-v19';
+const CACHE = 'srujana-v21';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon.svg', 'logo.png', 'qr.jpg'];
 
 self.addEventListener('install', e => {
