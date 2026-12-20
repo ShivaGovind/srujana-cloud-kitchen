@@ -114,6 +114,8 @@
   .cc { display:flex; align-items:center; padding:0 14px; border:1.5px solid #d6dee9; border-radius:12px; background:#eef3fa; font-weight:700; color:#0a2a4d; font-size:16px; }
   .field-err { color:#b33a3a; font-size:13px; font-weight:600; margin:6px 0 0; }
   .field-err:empty { display:none; }
+  .sheet-actions { display:flex; align-items:center; gap:10px; }
+  .clear-all { background:#fdecec; color:#b33a3a; border:none; border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -224,7 +226,10 @@
   <div class="sheet">
     <div class="sheet-head">
       <strong>Your cart</strong>
-      <button type="button" class="sheet-close" id="cartClose" aria-label="Close">✕</button>
+      <div class="sheet-actions">
+        <button type="button" class="clear-all" id="cartClearAll" hidden>Remove all</button>
+        <button type="button" class="sheet-close" id="cartClose" aria-label="Close">✕</button>
+      </div>
     </div>
     <div class="sheet-body" id="cartList"></div>
     <div class="sheet-foot">
@@ -265,6 +270,10 @@ const MENU = [
     { id: 'paya',    name: 'Paya (Legs) Curry', unit: '1 kg', price: 250, pre: true, meatKey: 'paya' },
     { id: 'boti',    name: 'Boti Curry', unit: '1 kg', price: 300, pre: true, meatKey: 'boti' },
     { id: 'head',    name: 'Head Curry', unit: '1 kg', price: 250, pre: true, meatKey: 'head' }
+  ]},
+  { section: 'Chicken Pakoda', nonVeg: false, items: [
+    { id: 'pakoda',     name: 'Chicken Pakoda', unit: '1 kg', price: 300 },
+    { id: 'pakodakaju', name: 'Chicken Pakoda Fry (Kaju)', unit: '1 kg', price: 360 }
   ]},
   { section: 'Bagara Rice', nonVeg: false, items: [
     { id: 'basmati', name: 'Basmati Bagara Rice', unit: '1 kg', price: 250 },
@@ -367,7 +376,26 @@ async function loadMeatRate() {
 
 // ===== cart actions =====
 function change(id, delta) {
-  cart[id] = Math.min(MAX_QTY, Math.max(0, (cart[id] || 0) + delta));
+  const item = ITEMS.find(i => i.id === id);
+  const isKg = item.unit === '1 kg';
+  const step = isKg ? 0.5 : 1;
+  const cur = cart[id] || 0;
+  let next;
+  if (cur === 0 && delta > 0) next = 1;          // every item starts at 1
+  else next = cur + delta * step;
+  if (isKg && next < 1) next = 0;                // below 1 kg means removed
+  if (next < 0) next = 0;
+  cart[id] = Math.min(MAX_QTY, next);
+  payClicked = false;
+  refresh();
+}
+function clearCart() {
+  ITEMS.forEach(i => { cart[i.id] = 0; });
+  payClicked = false;
+  refresh();
+}
+function removeItem(id) {
+  cart[id] = 0;
   payClicked = false;
   refresh();
 }
@@ -703,6 +731,7 @@ function renderCartSheet() {
   const items = cartItems();
   const pend = pendingItems();
   document.getElementById('cartSheetTotal').textContent = `₹${grandTotal()}`;
+  document.getElementById('cartClearAll').hidden = items.length === 0 && pend.length === 0;
   const itemHtml = items.map(i => `
       <div class="c-row">
         <div class="c-name">${escapeHtml(itemLine(i))}</div>
@@ -711,7 +740,7 @@ function renderCartSheet() {
           <button onclick="change('${i.id}', -1)" aria-label="Reduce">−</button>
           <span>${i.qty}</span>
           <button onclick="change('${i.id}', 1)" aria-label="Increase">+</button>
-          <button class="c-remove" onclick="change('${i.id}', -${i.qty})">Remove</button>
+          <button class="c-remove" onclick="removeItem('${i.id}')">Remove</button>
         </div>
       </div>`).join('');
   const pendHtml = pend.map(i => `
@@ -727,7 +756,7 @@ function renderCartSheet() {
           <button onclick="change('${i.id}', -1)" aria-label="Reduce">−</button>
           <span>${i.qty}</span>
           <button onclick="change('${i.id}', 1)" aria-label="Increase">+</button>
-          <button class="c-remove" onclick="change('${i.id}', -${i.qty})">Remove</button>
+          <button class="c-remove" onclick="removeItem('${i.id}')">Remove</button>
         </div>
       </div>`).join('');
   document.getElementById('cartList').innerHTML =
@@ -742,6 +771,9 @@ function closeCart() {
 }
 document.getElementById('cartOpen').addEventListener('click', openCart);
 document.getElementById('cartClose').addEventListener('click', closeCart);
+document.getElementById('cartClearAll').addEventListener('click', () => {
+  if (confirm('Remove all items from your cart?')) clearCart();
+});
 document.getElementById('cartSheet').addEventListener('click', e => {
   if (e.target.id === 'cartSheet') closeCart();
 });
